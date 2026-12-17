@@ -193,7 +193,10 @@ export class Delivery {
     const p = this.player;
     const ice = !this.inside && withinIce(p.x, p.z);
     this.crouch = !!input.crouch && p.grounded;
-    const speed = (this.crouch ? 1.48 : input.run ? 6.59 : 3.715) * (this.held?.id === 1 ? 0.666 : 1);
+    const speed =
+      (this.crouch ? 1.48 : input.run ? 6.59 : 3.715) *
+      (this.held?.id === 1 && this.actorId !== 0 ? 0.666 : 1) *
+      (this.actorId === 2 && this.skillTime > 0 ? 1.56 : 1);
     const gain = 1 - Math.exp(-dt * (ice ? 1.28 : p.grounded ? 14 : 4));
     p.vx += (input.x * speed - p.vx) * gain;
     p.vz += (input.z * speed - p.vz) * gain;
@@ -233,6 +236,7 @@ export class Delivery {
     }
     if (
       this.inside &&
+      !this.bedroom &&
       !this.lobby &&
       Math.abs(p.x - 0.16) < 1.03 &&
       Math.abs(p.z - 1.465) < 0.29 &&

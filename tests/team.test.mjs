@@ -3,7 +3,13 @@ import test from 'node:test';
 import { Room } from '../server/room.mjs';
 import { mission } from '../public/game/map.js';
 const at = (g, [x, z]) => Object.assign(g.player, { x, z, vx: 0, vz: 0 });
-const key = (room, id, key = 'KeyE') => room.input(id, { t: 'key', key });
+const key = (room, id, key = 'KeyE') => {
+  room.input(id, { t: 'key', key });
+  for (let i = 0; i < 140 && room.players.get(id).push; i++) {
+    room.input(id, { t: 'move', push: true, x: 0, z: 0, crouch: true });
+    room.tick(1 / 60);
+  }
+};
 function party(query = '') {
   const room = new Room(query);
   const a = room.players.get(room.join(0)),
@@ -64,6 +70,11 @@ test('scout enters without a package and unbolts from inside, courier delivers, 
   assert.ok(b.rightRoom && a.space === b.space);
   at(b, b.room.tree);
   key(room, 1);
+  assert.equal(a.delivered, 0);
+  at(b, [0.15, -3.85]);
+  key(room, 1);
+  at(b, [-2, 1]);
+  key(room, 1);
   assert.equal(a.delivered, 1);
   at(a, a.room.exit);
   key(room, 0);
@@ -89,9 +100,13 @@ test('a dropped parcel stays in its room and a teammate can pick it up, shared n
   key(room, 1);
   assert.equal(b.held.id, 0);
   a.sound(0.64);
+  room.tick(0.01);
   assert.ok(b.noise >= 0.62 && c.noise === 0);
   b.sound(0.5);
   room.tick(0.01);
+  assert.ok(!a.failed && !b.failed && !c.failed);
+  at(a, [0.65, -0.93]);
+  for (let i = 0; i < 400; i++) room.tick(1 / 60);
   assert.ok(a.failed && b.failed && c.failed);
   assert.equal(room.snapshot(2).loss.id, home.id);
 });

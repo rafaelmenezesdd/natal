@@ -243,6 +243,9 @@ export function cityPlan(settings) {
     (h) => !h.tall && h.id !== tutorial.id && h.street !== tutorial.street && h.street !== tower.street,
   );
   const last = select(other.length ? other : homes.filter((h) => !h.tall && h.id !== tutorial.id));
+  for (const h of homes) h.narrow = !h.tall && (h.id + seed) % 2 === 0;
+  tutorial.narrow = seed % 2 === 0;
+  last.narrow = !tutorial.narrow;
   const destinations = [tutorial, tower, last].map((h) => ({
     ...h,
     unit: h.tall ? 100 * (1 + int(h.floors - 1)) + 1 : 0,

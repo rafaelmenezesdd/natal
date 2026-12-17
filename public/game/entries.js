@@ -79,7 +79,15 @@ export function assignEntries(layout, round = 0) {
       ? ['front', rng() < 0.5 !== Boolean(round % 2) ? 'back' : 'cellar']
       : [left[house], right[house++]];
     if (!h.tall && rng() < 0.5) routes.reverse();
+    if (!h.tall && !routes.includes('chimney')) routes.push('chimney');
     h.routes = routes.map((kind) => {
+      if (kind === 'chimney' && routes.includes('cellar')) {
+        const point = [
+          localPoint(h, -h.facade * 0.32, -h.deep / 2 - 1.48),
+          localPoint(h, -h.facade / 2 - 1.2, 0),
+        ].find((p) => network.reachable(...p));
+        if (point) return { kind, point };
+      }
       if (!network.reachable(...entrance(h, kind))) kind = h.tall ? 'cellar' : 'window';
       return { kind, point: entrance(h, kind) };
     });

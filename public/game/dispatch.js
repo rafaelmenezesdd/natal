@@ -1,10 +1,23 @@
-import { assignEntries, animateEntry, flight } from './entries.js';
-import { Delivery } from './simulation.js';
+import { assignEntries, flight } from './entries.js';
+import { NightDelivery, decay, nurseryDoor } from './stealth.js';
 import { mission, livingRoom } from './map.js';
 
 export const lobbyExit = [3.38, -3.79],
   lift = [-2.73, -3.79];
 export function roomPlan(variant) {
+  if (variant === 'bedroom')
+    return {
+      bounds: [-5.72, 5.72, -4.2, 3.58],
+      blocks: [
+        [-3.23, -1.71, 1.22, 2.24],
+        [4.97, 1.3, 0.69, 1.74],
+        [0.1, 1.63, 1.11, 0.57],
+        [0.16, -4.03, 1.09, 0.75],
+      ],
+      tree: [-3.19, 0.97],
+      exit: [2.6, -3.7],
+      spawn: [2.55, -2.05],
+    };
   if (variant === 'cellar')
     return {
       bounds: [-5.72, 5.72, -4.2, 3.58],
@@ -45,7 +58,7 @@ function interaction(kind, coord, p, r = 1.85) {
 }
 
 // Only mission houses have sealed front doors. Other homes are free to explore.
-export class CityDelivery extends Delivery {
+export class CityDelivery extends NightDelivery {
   constructor(grounds, makeRoom = roomPlan, count = 3) {
     super(grounds, null, count);
     this.makeRoom = makeRoom;
@@ -70,7 +83,9 @@ export class CityDelivery extends Delivery {
     this.assist = -1;
   }
   get space() {
-    return this.inside ? this.home.id + '/' + (this.cellar ? 'c' : this.unit) : 'street';
+    return this.inside
+      ? this.home.id + '/' + (this.cellar ? 'c' : this.unit + (this.bedroom ? 'b' : ''))
+      : 'street';
   }
   sees(gift) {
     return super.sees(gift) && (!gift.inside || gift.space === this.space);
@@ -85,12 +100,13 @@ export class CityDelivery extends Delivery {
     return (
       this.inside &&
       !this.cellar &&
+      !this.bedroom &&
       this.sealed(this.home) &&
       distance(this.player, position(this.room.exit)) < 2.12
     );
   }
   get lockTarget() {
-    if (this.inside || this.flight || this.done) return null;
+    if (this.inside || this.flight || this.roof || this.done) return null;
     const { h, d } = this.nearest;
     return d < 1.91 && this.sealed(h) ? h : null;
   }
@@ -218,32 +234,46 @@ export class CityDelivery extends Delivery {
       if (!this.held && distance(p, elevator.goal) < distance(p, out.goal)) return elevator;
       return out;
     }
-    if (this.held && this.rightRoom) return interaction('deliver', this.room.tree, p, 2.19);
+    if (this.bedroom) {
+      if (this.rightRoom && this.held.treeDone) return interaction('deliver', this.room.tree, p, 2.07);
+      return interaction('returnRoom', this.room.exit, p, 2.1);
+    }
+    if (this.rightRoom)
+      return this.held.treeDone
+        ? interaction('bedDoor', nurseryDoor, p, 1.72)
+        : interaction('deliver', this.room.tree, p, 2.19);
+    if (!this.held && distance(p, position(nurseryDoor)) < 1.37)
+      return interaction('bedDoor', nurseryDoor, p, 1.37);
     return interaction(this.unit ? 'down' : 'leave', this.room.exit, p, 2.04);
   }
   teleport(home, unit = 0, fromLift = false, entry = 'front') {
+    this.bedroom = entry === 'bedroom';
+    this.exposure = 0;
     this.cellar = entry === 'cellar';
     this.home = home;
     this.inside = !!home;
     this.unit = unit;
     if (home) {
-      const variant = this.cellar
-        ? 'cellar'
-        : this.lobby
-          ? 'lobby'
-          : home.tall
-            ? 2
-            : home.type === 1
-              ? 1
-              : home.type === 0
-                ? 0
-                : home.variant % 2;
+      const variant = this.bedroom
+        ? 'bedroom'
+        : this.cellar
+          ? 'cellar'
+          : this.lobby
+            ? 'lobby'
+            : home.tall
+              ? 2
+              : home.type === 1
+                ? 1
+                : home.type === 0
+                  ? 0
+                  : home.variant % 2;
       const style = (home.style + Math.floor(unit / 100)) % 4;
-      const key = typeof variant === 'string' ? variant : variant + '-' + style;
+      const key = variant + '-' + style;
       if (!this.cache.has(key)) this.cache.set(key, this.makeRoom(variant, style));
       this.room = this.cache.get(key);
     }
     let where = home ? (fromLift ? [-2.66, -1.91] : this.room.spawn) : this.lastHome.arrival;
+    if (entry === 'returnRoom') where = [0.38, -2.28];
     if (entry === 'window') where = [0.84, -2.41];
     if (entry === 'back' || entry === 'stairs') where = home.tall ? [0.2, 1.96] : [1.32, 2.362];
     if (entry === 'chimney') where = this.room.tree[0] === -1.7 ? [-3.565, -0.93] : [-0.45, -1.86];
@@ -255,7 +285,8 @@ export class CityDelivery extends Delivery {
       vz: 0,
       grounded: true,
     });
-    this.alert = this.noise = this.slide = 0;
+    this.alert = this.slide = 0;
+    this.noise = this.signal?.heat || 0;
     this.warned = false;
     this.events.push('door');
     if (entry === 'window') this.sound(0.32);
@@ -281,26 +312,66 @@ export class CityDelivery extends Delivery {
     this.teleport(this.home, unit);
     return true;
   }
-  sound(amount) {
-    if (!this.lobby) super.sound(amount);
-  }
   tick(dt, input) {
     if (this.done) return;
+    if (!this.team) decay(this.signals, dt);
+    this.skillTime = Math.max(0, this.skillTime - dt);
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    if (this.flight || this.roof) {
+      this.time += dt;
+      this.rooftop(dt, input);
+      return;
+    }
     if (this.puzzle && this.opened.has(this.puzzle.id)) this.puzzle = null;
     if (!this.charges && !this.inside && distance(this.player, position(mission.sleigh)) < 3.48) {
       this.charges = 1;
       this.events.push('refill');
     }
-    if (!this.flight) return super.tick(dt, this.puzzle ? { x: 0, z: 0 } : input);
-    this.time += dt;
-    if (animateEntry(this.player, this.flight, dt)) {
-      const { h, kind } = this.flight;
-      this.flight = null;
-      this.teleport(h, 0, false, kind);
+    if (this.push) {
+      if (
+        this.task.kind !== this.push.kind ||
+        !this.task.ready ||
+        (!input.push && Math.hypot(input.x, input.z) > 0.25)
+      )
+        this.push = null;
+      else if (input.push) {
+        const a = this.push;
+        const delta = dt * (input.run ? 2.52 : input.crouch ? 0.54 : 0.84);
+        a.amount += delta;
+        const alarm = this.signal ?? (a.id !== undefined ? this.signalFor(a.id) : null);
+        this.sound(delta * (input.run ? 1.19 : input.crouch ? 0.045 : 0.23), alarm);
+        if (a.amount >= 1) {
+          this.push = null;
+          this.action('KeyE', true);
+        }
+      }
+    }
+    if (!this.flight) {
+      if (this.disguised && (input.x || input.z || input.push)) this.skillTime = 0;
+      super.tick(dt, this.puzzle || this.push ? { x: 0, z: 0, crouch: input.crouch } : input);
+      this.noticeSight(dt);
     }
   }
-  action(code) {
+  get needsPush() {
+    const t = this.task;
+    return (
+      t.ready &&
+      (['bedDoor', 'returnRoom', 'leave', 'down'].includes(t.kind) ||
+        (t.kind === 'enter' && ['back', 'front', 'door'].includes(t.method)))
+    );
+  }
+  action(code, through = false) {
     if (this.done || this.flight) return;
+    if (this.roof) {
+      if (code === 'KeyH') this.callRescue();
+      return;
+    }
+    if (this.push) {
+      if (code === 'Escape') this.push = null;
+      return;
+    }
+    if (code === 'KeyH' && !this.puzzle) return this.canHelp ? this.callRescue() : this.skill();
+    if (this.disguised && ['Space', 'KeyE', 'KeyQ'].includes(code)) this.skillTime = 0;
     if (this.puzzle || code === 'KeyL' || code.startsWith('Digit')) return this.tool(code);
     if (code === 'KeyU' && this.canUnlatch) return this.unlock(this.home);
     if (code === 'KeyT' && this.team && !this.held && !this.inside) {
@@ -310,7 +381,8 @@ export class CityDelivery extends Delivery {
       return;
     }
     if (code === 'KeyF' && !this.inside && this.goalHome) {
-      this.choice = (this.choice + 1) % (this.opened.has(this.goalHome.id) ? 3 : 2);
+      this.choice =
+        (this.choice + 1) % (this.goalHome.routes.length + Number(this.opened.has(this.goalHome.id)));
       this.events.push('route');
       return;
     }
@@ -325,6 +397,20 @@ export class CityDelivery extends Delivery {
         this.assist = -1;
       }
       if (!ready) return;
+      if (!through && this.needsPush) {
+        this.push = { kind, id: home?.id, method, amount: 0.015 };
+        this.player.vx = this.player.vz = 0;
+        return;
+      }
+      if (kind === 'bedDoor' || kind === 'returnRoom') {
+        this.teleport(this.home, this.unit, false, kind === 'bedDoor' ? 'bedroom' : 'returnRoom');
+        return;
+      }
+      if (kind === 'deliver' && !this.bedroom) {
+        this.held.treeDone = true;
+        this.events.push('treeDone');
+        return;
+      }
       if (kind === 'enter') {
         this.lastHome = home;
         if (method && !['door', 'front'].includes(method)) {

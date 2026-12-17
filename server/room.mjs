@@ -1,4 +1,5 @@
 import { cityPlan, citySettings, cityGrounds } from '../public/game/city.js';
+import { decay } from '../public/game/stealth.js';
 import { mission } from '../public/game/map.js';
 import { CityDelivery } from '../public/game/dispatch.js';
 import { assignEntries } from '../public/game/entries.js';
@@ -11,6 +12,7 @@ const actions = new Set([
   'Space',
   'KeyL',
   'KeyU',
+  'KeyH',
   'KeyF',
   'KeyT',
   'Escape',
@@ -33,6 +35,13 @@ const stateFields = [
   'assist',
   'unit',
   'cellar',
+  'bedroom',
+  'push',
+  'roof',
+  'skillTime',
+  'cooldown',
+  'exposure',
+  'notice',
 ];
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) < 0.2;
 
@@ -52,6 +61,8 @@ export class Room {
     this.loss = null;
     this.time = 0;
     this.opened = new Set();
+    this.signals = new Map();
+    this.rescue = { id: null, helper: null, pull: 0, bot: false };
     this.gifts = new CityDelivery(this.grounds, undefined, this.config.count).gifts;
     for (const id of this.players.keys()) this.spawn(id);
   }
@@ -63,6 +74,8 @@ export class Room {
       round: this.round,
       gifts: this.gifts,
       opened: this.opened,
+      signals: this.signals,
+      rescue: this.rescue,
       time: this.time,
       controls: idle,
       age: 0,
@@ -75,14 +88,6 @@ export class Room {
             (p) => p.actorId !== id && !p.inside && near(p.player, { x, z: 9 }),
           ),
       ) ?? 0;
-    // Every sound affects all couriers in this specific residence, including its cellar.
-    g.sound = (value) => {
-      if (!g.inside || g.lobby || this.outcome) return;
-      for (const other of this.players.values()) {
-        if (other.home?.id === g.home.id && other.unit === g.unit)
-          CityDelivery.prototype.sound.call(other, value);
-      }
-    };
     this.players.set(id, g);
     this.sync();
     return id;
@@ -98,6 +103,15 @@ export class Room {
     const g = this.players.get(id);
     if (!g) return;
     this.players.delete(id);
+    if (this.rescue.helper === id) {
+      this.rescue.helper = null;
+      this.rescue.pull = 0;
+    }
+    if (id === 0) {
+      this.rescue.id = null;
+      this.rescue.helper = null;
+      this.rescue.bot = false;
+    }
     for (const gift of this.gifts) {
       if (gift === g.held || (gift.status === 'free' && gift.thrower === id)) {
         const [x, z] = mission.gifts[gift.id];
@@ -126,14 +140,9 @@ export class Room {
         g.choice = 0;
       }
       if (g.puzzle && this.opened.has(g.puzzle.id)) g.puzzle = null;
-      if (g.inside && !g.lobby)
-        for (const other of this.players.values()) {
-          if (other.home?.id === g.home.id && other.unit === g.unit)
-            g.noise = Math.max(g.noise, other.noise);
-        }
       if (g.done && !this.outcome) {
         this.outcome = g.failed ? 'lost' : 'won';
-        if (g.failed) this.loss = { id: g.home.id, unit: g.unit };
+        if (g.failed) this.loss = { id: g.home.id, unit: g.unit, notice: g.notice };
       }
     }
     if (this.outcome)
@@ -155,7 +164,7 @@ export class Room {
     if (m.t === 'move') {
       if (!Number.isFinite(m.x) || !Number.isFinite(m.z)) return;
       const n = Math.max(1, Math.hypot(m.x, m.z));
-      g.controls = { x: m.x / n, z: m.z / n, run: !!m.run, crouch: !!m.crouch };
+      g.controls = { x: m.x / n, z: m.z / n, run: !!m.run, crouch: !!m.crouch, push: !!m.push };
       g.age = 0;
       return;
     }
@@ -172,6 +181,7 @@ export class Room {
   tick(dt) {
     if (this.outcome) return;
     this.time += dt;
+    decay(this.signals, dt);
     for (const g of this.players.values()) {
       g.age += dt;
       g.tick(dt, g.age > 0.75 ? idle : g.controls);
@@ -188,6 +198,8 @@ export class Room {
       held: p.held?.id ?? null,
       crouch: p.crouch,
       wave: p.wave,
+      roof: p.roof,
+      skill: p.skillTime,
     }));
     const mine = Object.fromEntries(stateFields.map((k) => [k, g[k]]));
     const events = g.events.splice(0);
@@ -199,6 +211,8 @@ export class Room {
       mine,
       gifts: this.gifts,
       opened: [...this.opened],
+      rescue: this.rescue,
+      signal: g.signal,
       time: this.time,
       delivered: g.delivered,
       home: g.home?.id ?? null,

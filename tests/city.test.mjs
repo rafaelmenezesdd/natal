@@ -12,6 +12,22 @@ function use(game, expected) {
   assert.equal(game.task.kind, expected);
   assert.ok(game.task.ready);
   game.action('KeyE');
+  for (let i = 0; i < 140 && game.push; i++) game.tick(1 / 60, { push: true, x: 0, z: 0, crouch: true });
+  assert.ok(!game.push);
+}
+function bedroom(game) {
+  playerAt(game, [0.15, -3.85]);
+  use(game, 'bedDoor');
+  playerAt(game, [-2, 1]);
+  use(game, 'deliver');
+  playerAt(game, game.room.exit);
+  use(game, 'returnRoom');
+}
+function caught(game) {
+  assert.ok(!game.done && game.signal.awake > 0);
+  playerAt(game, [0.65, -0.93]);
+  for (let i = 0; i < 400 && !game.done; i++) game.tick(1 / 60, { x: 0, z: 0 });
+  assert.ok(game.failed);
 }
 test('city seed reproduces lots, varies streets, and keeps unique addresses', () => {
   assert.deepEqual(cityPlan(defaults), standard);
@@ -112,6 +128,7 @@ test('wrong street, wrong apartment and an invalid floor cannot complete a deliv
   use(game, 'pick');
   playerAt(game, game.room.tree);
   use(game, 'deliver');
+  bedroom(game);
   assert.equal(game.delivered, 1);
   assert.equal(game.held, null);
 });
@@ -131,10 +148,10 @@ test('each facade is enterable even without a parcel and lobbies are safe', () =
   for (const h of standard.homes) {
     playerAt(game, h.door);
     unseal(game);
-    game.action('KeyE');
+    use(game, 'enter');
     assert.equal(game.home.id, h.id);
     if (h.tall) {
-      game.sound(1);
+      game.sound(2);
       assert.equal(game.noise, 0);
     }
     playerAt(game, game.room.exit);
@@ -157,6 +174,7 @@ test('running wakes the resident, stops play and allows a clean retry with the s
     }
     for (let i = 0; i < 90; i++) game.tick(1 / 60, { x: -1, z: 0, run: true });
     assert.ok(game.events.includes('warning'));
+    caught(game);
     assert.deepEqual([game.done, game.failed, game.awakened], [true, true, 1]);
     const t = game.time;
     game.action('KeyE');
@@ -175,7 +193,7 @@ test('quiet footsteps let noise drop, then a jump and a noisy toy can trigger fa
   const game = new CityDelivery(cityGrounds(standard));
   playerAt(game, game.destinations[0].door);
   unseal(game);
-  game.action('KeyE');
+  use(game, 'enter');
   game.sound(0.712);
   for (let i = 0; i < 240; i++) game.tick(1 / 60, { x: 0, z: 0, crouch: true });
   assert.ok(game.noise < 0.1);
@@ -183,7 +201,7 @@ test('quiet footsteps let noise drop, then a jump and a noisy toy can trigger fa
   for (let i = 0; i < 60; i++) game.tick(1 / 60, { x: 0, z: 0 });
   playerAt(game, [0, 1.46]);
   game.tick(1 / 60, { x: 0, z: 0 });
-  assert.equal(game.failed, true);
+  caught(game);
 });
 test('the courier can walk the entire three-stop assignment, including the elevator and sleigh', () => {
   const game = new CityDelivery(cityGrounds(standard));
@@ -228,6 +246,15 @@ test('the courier can walk the entire three-stop assignment, including the eleva
     if (game.unit) walk(-2.41, -0.51);
     else walk(game.room.tree[0] + 1.65, -2.4);
     use(game, 'deliver');
+    if (game.unit) walk(1.7, -1.83);
+    walk(0.31, -2.53);
+    use(game, 'bedDoor');
+    walk(2.06, 0.25);
+    walk(-1.59, 0.43);
+    use(game, 'deliver');
+    walk(2.06, 0.25);
+    walk(2.51, -2.51);
+    use(game, 'returnRoom');
     walk(2.51, -2.51);
     if (h.tall) {
       use(game, 'down');
@@ -246,7 +273,7 @@ test('both assigned approaches work per delivery and winning deals new routes wh
   const routes = () => layout.destinations.map((h) => h.routes.map((r) => r.kind));
   const initial = routes();
   for (const id of [0, 1, 2])
-    for (let option = 0; option < 2; option++) {
+    for (let option = 0; option < layout.destinations[id].routes.length; option++) {
       const game = new CityDelivery(cityGrounds(layout));
       const h = game.destinations[id];
       playerAt(game, mission.gifts[id]);
@@ -257,7 +284,8 @@ test('both assigned approaches work per delivery and winning deals new routes wh
         assert.ok(game.events.includes('locked'));
         assert.equal(game.inside, false);
       }
-      if (option) game.action('KeyF');
+      game.actorId = 1;
+      for (let i = 0; i < option; i++) game.action('KeyF');
       assert.equal(game.entry.kind, h.routes[option].kind);
       playerAt(game, game.entry.point);
       use(game, 'enter');
@@ -273,8 +301,8 @@ test('both assigned approaches work per delivery and winning deals new routes wh
         assert.ok(game.goTo(h.unit));
       }
       assert.ok(game.rightRoom);
-      game.sound(1);
-      assert.equal(game.failed, true);
+      game.sound(2);
+      caught(game);
       game.reset();
       assert.deepEqual(routes(), initial);
     }
@@ -287,6 +315,7 @@ test('both assigned approaches work per delivery and winning deals new routes wh
   for (let n = 0; n < 70; n++) game.tick(1 / 60, { x: 0, z: 0 });
   playerAt(game, game.room.tree);
   use(game, 'deliver');
+  bedroom(game);
   playerAt(game, game.room.exit);
   use(game, 'leave');
   playerAt(game, [-1, 9.7]);
