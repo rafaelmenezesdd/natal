@@ -70,7 +70,7 @@ function render() {
 render();
 addEventListener('resize', render);
 function settings(values) {
-  return new URLSearchParams({ lang: english ? 'en' : 'pt', ...values });
+  return new URLSearchParams({ mode: 'village', lang: english ? 'en' : 'pt', ...values });
 }
 function formConfig() {
   return Object.fromEntries(

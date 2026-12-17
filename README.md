@@ -1,73 +1,85 @@
 # Christmas Delivery Chaos
 
-Um jogo de entregas natalinas em terceira pessoa para computador. Nesta primeira versão solo, a equipe precisa levar presentes até as árvores de Natal sem acordar os moradores.
+Jogo 3D de entregas de Natal em terceira pessoa. Nesta versão solo para computador, escolha Papai Noel, Duende, Rena ou Boneco de Neve. Procure o endereço de cada presente e deixe os pacotes perto das árvores sem acordar os moradores.
 
-[Jogar](https://natal-rafael.onrender.com/) · [Editor da vila](https://natal-rafael.onrender.com/editor.html) · [Galeria de arte conceitual](https://natal-rafael.onrender.com/arte.html)
+[Jogar na cidade](https://natal-rafael.onrender.com/) · [Editor da cidade](https://natal-rafael.onrender.com/editor.html) · [Vila original](https://natal-rafael.onrender.com/?mode=village) · [Artes conceituais](https://natal-rafael.onrender.com/arte.html)
 
-![Menu em tempo real com Papai Noel](docs/screens/menu.jpg)
+![Tela de abertura renderizada no jogo](docs/screens/capa.jpg)
 
-## Como jogar
+## Primeira partida
 
-Escolha Papai Noel, Duende, Rena ou Boneco de Neve. Clique em **Jogar**. A missão normal tem três presentes. Para experimentar a rota curta, abra **Controles** e escolha um presente.
+1. Em **Jogar**, pegue o pacote com a estrela usando **E**. Para uma partida mais curta, escolha um presente em **Controles** antes de começar.
+2. Confira a rua, o número e, se houver, o apartamento. **M** abre a planta, com a rua de destino destacada. A seta branca mostra sua posição. A projeção junto ao número indica o lado da porta. Compare as placas e fachadas. **G** mostra uma rota de ajuda.
+3. A etiqueta oferece dois acessos. **F** alterna a rota sugerida e **E** usa a entrada próxima. Ao chegar ao prédio, procure o elevador e selecione o apartamento correto. Dá para visitar outros imóveis e apartamentos, mas a entrega só conta no endereço da etiqueta.
+4. Aproxime-se da árvore e aperte **E**. Use a porta vermelha para sair. Se estiver num apartamento, desça ao saguão e saia para a rua.
+5. Volte à praça para buscar os outros presentes. Depois da última entrega, use **E** ao lado do trenó. **Nova missão** mantém a cidade e redistribui as entradas. Para mudar a cidade inteira, selecione **Nova cidade** no menu.
 
-1. Caminhe até o pacote que tem uma estrela dourada e pressione **E**.
-2. Siga a estrela até a casa indicada e use **E** para entrar. No minimapa, a seta branca representa o jogador e o círculo dourado marca o objetivo.
-3. Use **C** para andar devagar. Correr, pular, jogar o pacote ou pisar no trenzinho faz barulho. Pressione **E** perto da árvore para entregar.
-4. Saia pela porta vermelha com **E**. Repita com os outros pacotes e volte ao trenó para finalizar a missão com **E**.
+![Ponto de partida na praça](docs/screens/cidade.jpg)
 
-A caixa azul é pesada e reduz a velocidade e a altura do pulo. Sobre o lago, o personagem tem inércia. O resultado soma 500 pontos por presente e 300 pela conclusão. Cada despertar custa 80 pontos, cada derrapagem custa 10 e cada segundo de simulação custa 1.
+## Acessos e barulho
 
-| Entrada | Ação |
+A partida de três presentes distribui os quatro acessos especiais entre as duas casas. O prédio tem uma portaria e uma segunda opção. Cada acesso fica em uma posição própria do imóvel. A entrada pela janela inclui o salto e a da chaminé inclui o voo mágico. O jogador controla os deslocamentos até a entrada e no interior.
+
+| Acesso | Como jogar |
 | --- | --- |
-| W A S D | Caminhar |
-| Arrastar o mouse ou usar as setas esquerda e direita | Girar a câmera ao ar livre |
+| Chaminé | Encontre a estrela em frente à casa e aperte E para subir ao telhado. Espere o barulho da aterrissagem baixar. |
+| Janela | Vá até a janela marcada e use E para saltar pela abertura. A entrada faz barulho. |
+| Porta dos fundos | Contorne o quarteirão e procure a porta verde voltada para o beco. É uma opção silenciosa. |
+| Porão | Use o alçapão. Atravesse o depósito, evite o trem de brinquedo e suba a escada. O ruído acompanha a subida até a casa. |
+| Portaria | Entre no saguão do edifício. O elevador leva ao apartamento escolhido. |
+
+![Subida até a chaminé](docs/screens/chamine.jpg)
+![Depósito e escada do porão](docs/screens/porao.jpg)
+
+O barulho de passos, quedas, pacotes arremessados e brinquedos se acumula. Segure **C** para andar agachado ou fique parado para diminuir o ruído. O aviso aparece a partir de 62%. Ao atingir 100%, o morador acorda e a missão inteira termina. **Tentar de novo** reinicia a mesma cidade, com os mesmos destinos e acessos. O saguão é seguro.
+
+![Tela de falha por barulho](docs/screens/falha.jpg)
+
+| Controle | Ação |
+| --- | --- |
+| W A S D | Andar |
+| Arrastar o mouse ou usar setas laterais | Girar a câmera na rua |
 | Shift, C, Espaço | Correr, agachar, pular |
-| E, Q, B | Interagir, arremessar, acenar |
-| R | Destravar o personagem e recuperar os pacotes soltos |
-| Esc, F3 | Pausar, mostrar métricas |
+| E, Q, B | Interagir, jogar o pacote, acenar |
+| M, F, G | Abrir o mapa, trocar o acesso indicado, mostrar ou ocultar a rota |
+| R | Destravar personagem e recuperar pacotes soltos |
+| Esc, F3 | Pausar, ver métricas |
 
-A interface tem português e inglês. Em telas de toque há controle virtual e os comandos básicos. A plataforma principal é computador com WebGL 2. Ajuste os gráficos em **Controles**.
+O presente azul pesa mais. O gelo do lago reduz a aderência. Ao concluir a missão, você ganha 500 pontos por pacote e 300 de bônus, com descontos pelas derrapagens e pelo tempo de simulação. O jogo tem português e inglês e controles básicos por toque. Exige WebGL 2.
 
-## Imagens capturadas no jogo
+## Gerador e editor
 
-![Começo da partida de três entregas na vila](docs/screens/vila.jpg)
-![Papai Noel com o presente na sala da casa 12](docs/screens/sala.jpg)
+![Vista 3D da cidade padrão no editor](docs/screens/editor.jpg)
 
-A [galeria](https://natal-rafael.onrender.com/arte.html) contém dez ilustrações de referência. Paris e Nova York ainda estão em conceito.
+O gerador desenha uma malha ortogonal de ruas e avenidas, deriva quarteirões e lotes, orienta os imóveis para a calçada, atribui números por lado de rua e sorteia as entregas. A praça central concentra o trenó, o lago, os pacotes e o pinheiro. Há seis famílias de fachadas com cores, alturas, janelas e telhados variados. As áreas de missão usam modelos de sala, cozinha, apartamento, saguão e porão. Os andares compartilham os modelos de interior.
 
-## Gerador da vila em teste
-
-O [editor](https://natal-rafael.onrender.com/editor.html) permite trocar a semente, a densidade da floresta, o número de casas vizinhas, o clima e a quantidade de entregas. **Gerar mapa** redesenha a vista superior e marca os destinos. Use **Jogar na vila** e copie a URL para compartilhar essa configuração.
-
-O arquivo JSON de versão 1 contém `version`, `seed` (inteiro de 0 a 4294967295), `density` (0,55 a 1,5), `buildings` (4 a 10), `count` (1 ou 3) e `weather` (`clear`, `snow` ou `storm`). Ele salva a configuração do gerador. Uma nova partida recomeça do zero.
-
-A casa 12, a praça, os pacotes, o lago e o trenó são fixos. A semente define quais são os dois endereços laterais, os caminhos até eles, variações das fachadas, posições e vegetação. A vila padrão usa 2412. As casas de entrega compartilham a planta da sala, com variações de cores e moradores. As demais fachadas compõem o cenário.
+- No [editor](https://natal-rafael.onrender.com/editor.html), configure 9, 12 ou 16 quarteirões, largura das vias, proporção desejada de prédios, limite de pisos, árvores, clima, quantidade de entregas e semente. A proporção efetiva varia para preservar os tipos de imóveis da missão.
+- **Gerar cidade** aplica as opções. Clique no imóvel para ler o endereço, use **Ver fachada** para inspecioná-lo, **Girar** para mudar o ângulo ou **Vista aérea** para ver os lotes.
+- **Jogar nesta cidade** usa os mesmos parâmetros. Copie a URL para compartilhar a configuração. A semente inicial 2412 gera 22 casas, 17 prédios e oito vias.
+- **Salvar JSON** exporta os parâmetros da versão 2. **Importar** aceita a versão 2 e abre arquivos da versão 1 no [editor da vila original](https://natal-rafael.onrender.com/vila.html). Os arquivos guardam a configuração inicial. Não incluem o estado de uma partida.
 
 ## Desenvolvimento
 
-Sirva a pasta pública localmente com Python 3 e abra [localhost na porta 8000](http://localhost:8000/).
+A pasta pública contém as dependências. Para testar localmente, sirva os arquivos com Python 3 e abra [localhost na porta 8000](http://localhost:8000/).
 
 ```sh
 python3 -m http.server 8000 --directory public
 ```
 
-Rode os testes com Node.js 24.
+Para rodar os testes com Node.js 24, execute
 
 ```sh
-node --test tests/delivery.test.mjs
+node --test tests/*.mjs
 ```
 
-Os testes exercitam o gerador, as colisões, a sequência de três entregas em 153 configurações, a recuperação de pacotes, o salto e os despertares. O teste de rota usa as caixas de colisão do jogo. Para verificar manualmente, jogue a rota curta e a completa, alterne idioma e personagem e confira se um JSON exportado reproduz a vila após importação.
+Os testes cobrem a vila anterior, 250 configurações urbanas, acesso às portas, colisões, rotas alternativas, elevador, entrega no endereço correto, falha por barulho e reinício. As capturas deste documento são do navegador. A [galeria de conceitos](https://natal-rafael.onrender.com/arte.html) reúne as dez ilustrações de referência.
 
-- `public/game/map.js` reúne o gerador determinístico e a geometria de colisão.
-- `public/game/simulation.js` controla a física, o ruído e a missão sem depender da renderização.
-- `public/game/crew.js`, `props.js`, `shapes.js` e `world.js` criam os modelos, as animações, os cenários e os efeitos.
-- `public/game/main.js`, `radar.js`, `sound.js` e `words.js` conectam câmera, controles, minimapa, áudio e idiomas.
-- `public/game/editor.js` usa o mesmo gerador e os mesmos modelos da partida.
-- O Render publica `public` a partir da branch `main`. O jogo roda no navegador, sem servidor de partidas ou banco de dados.
+### Organização
 
-Three.js r171 está em `public/vendor` com a licença MIT. Lilita One e Nunito estão em `public/fonts` com as respectivas licenças. Não há instalação de dependências para jogar.
+- `public/game/city.js`, `route.js` e `entries.js` geram os lotes, calculam os caminhos e distribuem os acessos por semente e rodada.
+- `public/game/dispatch.js` e `simulation.js` controlam a missão, física, interações e ruído.
+- `public/game/architecture.js`, `streets.js`, `lobby.js`, `cellar.js`, `world.js` e `props.js` criam os modelos e cenários.
+- `public/game/crew.js` cria e anima os quatro personagens. `main.js`, `atlas.js`, `sound.js` e `city-editor.js` ligam os controles, mapa, áudio e editor.
+- O Render publica `public` a partir de `main`. Three.js r171 está em `public/vendor` com licença MIT. Lilita One e Nunito estão em `public/fonts` com as respectivas licenças.
 
-## Próximas etapas
-
-O cooperativo online com salas para 2 a 4 pessoas, trenó dirigível, interiores com vários cômodos, edição manual de bairros, campanhas em outras cidades e replays estão planejados. O mesmo link de mapa permite partidas individuais reproduzíveis. A sincronização em rede ainda precisa de um servidor.
+O cooperativo online, trenó dirigível, movimentação livre sobre telhados, edição manual das ruas, campanhas em Paris e Nova York e replays estão planejados.

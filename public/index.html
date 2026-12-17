@@ -25,21 +25,28 @@
           <a href="arte.html" id="art" data-text="art">Artes</a>
           <a href="editor.html" id="map-link" data-text="map">Mapa</a>
         </div>
+        <div class="subrow"><a id="random"></a><a id="change"></a></div>
       </div>
     </section>
     <div id="tools" hidden>
       <button id="sound" data-text="sound">Som</button>
       <button id="language">EN</button>
+      <button id="atlas-button" hidden>Mapa</button>
       <button id="pause" hidden aria-label="Pausa">II</button>
     </div>
     <section id="hud" hidden>
       <div class="mission">
         <div><strong id="counter"></strong> <span id="clock"></span></div>
         <p id="objective"></p>
+        <p id="here"></p>
+        <button id="entry" hidden></button>
         <div id="sleep" hidden>
           <span data-text="noise">Barulho</span
-          ><meter min="0" max="1" low=".48" high=".78" optimum=".2"></meter>
+          ><meter hidden min="0" max="1" low=".48" high=".78" optimum=".2"></meter>
+          <div class="track"><i id="noise-bar"></i></div>
+          <span id="noise-pct"></span>
         </div>
+        <p id="quiet" hidden></p>
       </div>
       <canvas id="radar" aria-hidden="true" width="320" height="320"></canvas>
       <div id="marker"><i></i><span></span></div>
@@ -74,6 +81,17 @@
       </div>
       <button id="resume" class="primary"></button>
       <button id="back" data-text="menu"></button>
+    </dialog>
+    <dialog id="sheet">
+      <h2 id="sheet-title"></h2>
+      <p id="sheet-goal"></p>
+      <button id="sheet-route" hidden></button>
+      <canvas id="atlas" width="1450" height="1450"></canvas>
+      <p id="legend"></p>
+      <div id="floors"></div>
+      <div id="sheet-actions">
+        <button id="guide"></button><button id="return" class="primary"></button>
+      </div>
     </dialog>
     <output id="stats" hidden></output>
     <script type="module" src="game/main.js"></script>

@@ -1,3 +1,10 @@
+import { entrances } from './entries.js';
+import { citySettings, address } from './city.js';
+import { cityScene } from './streets.js';
+import { cityRoom } from './lobby.js';
+import { CityDelivery } from './dispatch.js';
+import { cityAtlas } from './atlas.js';
+import { cityWords } from './city-words.js';
 import { makeRadar } from './radar.js';
 import { readMap } from './map.js';
 import { T, red, pine, shade } from './shapes.js';
@@ -25,13 +32,21 @@ if (!context) {
 const renderer = new T.WebGLRenderer({ canvas, context, antialias: true });
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const camera = new T.PerspectiveCamera(52, 1, 0.075, 124);
-const config = readMap(url.searchParams);
+const city =
+  url.searchParams.get('mode') !== 'village' &&
+  !(!url.searchParams.has('mode') && url.searchParams.has('buildings'));
+const config = city ? citySettings(url.searchParams) : { mode: 'village', ...readMap(url.searchParams) };
 const { seed } = config;
+let labels = cityWords[lang],
+  entryNames = entrances[lang],
+  guide = false,
+  failedAt = null;
 $('amount').value = config.count;
-const outdoors = outside(config);
-const radar = makeRadar($('radar'), outdoors.layout);
-const indoors = outdoors.layout.destinations.map((h) => inside(h.style));
-const game = new Delivery(outdoors, indoors);
+const outdoors = city ? cityScene(config) : outside(config);
+const atlas = city ? cityAtlas(outdoors.layout, $('radar')) : null;
+const radar = city ? null : makeRadar($('radar'), outdoors.layout);
+const indoors = city ? null : outdoors.layout.destinations.map((h) => inside(h.style));
+const game = city ? new CityDelivery(outdoors, cityRoom) : new Delivery(outdoors, indoors);
 const crew = [0, 1, 2, 3].map(makeActor);
 const parcels = [red, 0x3c60ad, pine].map((color) => parcel(new T.Group(), color));
 const shadow = shade(outdoors.scene, 0, 0.052, 0, 2.12, 1.61);
@@ -87,7 +102,25 @@ function choose(n) {
 }
 
 function translate() {
-  text = translations[lang];
+  labels = cityWords[lang];
+  entryNames = entrances[lang];
+  text = {
+    ...translations[lang],
+    ...(city
+      ? {
+          village: labels.village,
+          map: labels.map,
+          keys: labels.keys,
+          goal: labels.goal,
+          bindings: [...translations[lang].bindings, ['M • G', labels.locate], ['F', entryNames.change]],
+        }
+      : {}),
+  };
+  $('quiet').textContent = labels.quiet;
+  $('atlas-button').textContent = labels.atlas;
+  $('random').textContent = labels.shuffle;
+  $('random').hidden = !city;
+  $('change').textContent = city ? labels.classic : labels.town;
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
   document.querySelectorAll('[data-text]').forEach((el) => (el.textContent = text[el.dataset.text]));
   $('name').textContent = text.names[selected];
@@ -114,7 +147,10 @@ function updateMenuLinks() {
   config.count = +$('amount').value;
   const params = new URLSearchParams({ ...config, lang });
   $('art').href = 'arte.html?' + params;
-  $('map-link').href = 'editor.html?' + params;
+  $('map-link').href = (city ? 'editor.html?' : 'vila.html?') + params;
+  $('change').href = './?mode=' + (city ? 'village' : 'city') + '&lang=' + lang;
+  params.set('seed', crypto.getRandomValues(new Uint32Array(1))[0]);
+  $('random').href = './?' + params;
 }
 $('amount').onchange = updateMenuLinks;
 
@@ -127,6 +163,7 @@ function setView(mode) {
   $('tools').hidden = !['play', 'menu'].includes(mode);
   $('hud').hidden = mode !== 'play';
   $('pause').hidden = mode !== 'play';
+  $('atlas-button').hidden = !city || mode !== 'play' || game.inside;
   $('toast').textContent = '';
   dragging = null;
 }
@@ -134,10 +171,12 @@ function start() {
   $('panel').close();
   game.count = Number($('amount').value);
   game.reset();
+  failedAt = null;
+  guide = false;
   setView('play');
   audioOn(sound);
   orbit = 0;
-  elevation = 0.374;
+  elevation = city ? 0.275 : 0.374;
   for (const p of prints) p.visible = false;
   outdoors.scene.add(actor.model, shadow);
   actor.model.position.set(0, 0, 9);
@@ -151,7 +190,9 @@ function timeLabel(t) {
 
 function panel(mode) {
   setView(mode);
-  const done = mode === 'done';
+  const lost = mode === 'lost';
+  const done = mode === 'done' || lost;
+  $('panel').classList.toggle('lost', lost);
   $('heading').textContent = done ? text.clear : mode === 'pause' ? text.paused : text.help;
   $('instructions').hidden = done;
   $('back').hidden = mode === 'help';
@@ -159,6 +200,7 @@ function panel(mode) {
   $('report').hidden = !done;
   $('resume').textContent = done ? text.again : mode === 'pause' ? text.resume : text.close;
   if (done) {
+    if (city) $('resume').textContent = lang === 'pt' ? 'Nova missão' : 'New mission';
     const title = game.awakened ? text.chaos : game.slips ? text.ice : text.stealth;
     const points = Math.max(
       0,
@@ -174,6 +216,18 @@ function panel(mode) {
       text.points + '  ' + points,
     ].join('\n');
   }
+  if (lost) {
+    $('heading').textContent = labels.fail;
+    $('resume').textContent = labels.retry;
+    const where = city ? address(game.home, game.unit, lang === 'en') : '';
+    $('report').textContent = [
+      labels.reason,
+      where,
+      text.presents + ' ' + game.delivered + '/' + game.count,
+      '',
+      labels.careful,
+    ].join('\n');
+  }
   $('panel').showModal();
 }
 function backToMenu() {
@@ -181,12 +235,13 @@ function backToMenu() {
   setView('menu');
   for (const item of parcels) item.removeFromParent();
   outdoors.scene.add(shadow);
+  shadow.visible = true;
   choose(selected);
   orbit = 0;
 }
 function resume() {
   $('panel').close();
-  if (state === 'done') start();
+  if (state === 'done' || state === 'lost') start();
   else if (state === 'pause') setView('play');
   else backToMenu();
 }
@@ -197,7 +252,9 @@ $('panel').addEventListener('cancel', (event) => {
 $('start').onclick = start;
 $('resume').onclick = resume;
 $('back').onclick = backToMenu;
-$('pause').onclick = () => panel('pause');
+$('pause').onclick = () => {
+  if (!game.done) panel('pause');
+};
 $('help').onclick = () => panel('help');
 $('quality').onchange = () => {
   quality = +$('quality').value;
@@ -218,7 +275,94 @@ $('language').onclick = () => {
   translate();
 };
 
+function sheet(kind) {
+  setView(kind);
+  const map = kind === 'atlas';
+  $('atlas').hidden = $('legend').hidden = $('guide').hidden = !map;
+  $('sheet-title').textContent = map ? labels.atlasTitle : labels.up;
+  $('return').textContent = text.resume;
+  $('legend').textContent = labels.legend;
+  $('guide').textContent = guide ? labels.hintOff : labels.hintOn;
+  $('sheet-goal').textContent = game.goalHome
+    ? labels.to + address(game.goalHome, game.goalHome.unit, lang === 'en')
+    : map
+      ? text.objectives[game.task.kind]
+      : address(game.home);
+  $('floors').replaceChildren();
+  $('sheet-route').hidden = !map || !game.goalHome;
+  if (map) {
+    if (game.goalHome) $('sheet-route').textContent = accessText();
+    atlas.show($('atlas'), game, guide);
+  } else {
+    for (let floor = 1; floor < game.home.floors; floor++) {
+      const b = document.createElement('button');
+      const unit = 100 * floor + 1;
+      b.textContent = unit;
+      b.onclick = () => {
+        game.goTo(unit);
+        closeSheet();
+      };
+      $('floors').append(b);
+    }
+  }
+  $('sheet').showModal();
+}
+function accessText() {
+  const options = game.goalHome.routes.map((r) => entryNames[r.kind]);
+  return (
+    options[game.choice] +
+    '   ·   F ' +
+    (lang === 'pt' ? 'troca para ' : 'switch to ') +
+    options[1 - game.choice]
+  );
+}
+function changeRoute() {
+  if (!city || !game.held || game.inside || game.flight) return;
+  game.action('KeyF');
+  guide = true;
+  if (state === 'atlas') {
+    $('sheet-route').textContent = accessText();
+    $('guide').textContent = labels.hintOff;
+    atlas.show($('atlas'), game, guide);
+  }
+}
+$('entry').onclick = changeRoute;
+$('sheet-route').onclick = changeRoute;
+function closeSheet() {
+  $('sheet').close();
+  setView('play');
+}
+function toggleGuide() {
+  guide = !guide;
+  if (state === 'atlas') {
+    atlas.show($('atlas'), game, guide);
+    $('guide').textContent = guide ? labels.hintOff : labels.hintOn;
+  } else {
+    $('toast').textContent = guide
+      ? lang === 'pt'
+        ? 'Rota ativada'
+        : 'Route shown'
+      : lang === 'pt'
+        ? 'Rota oculta'
+        : 'Route hidden';
+    toastUntil = clock + 1;
+  }
+}
+$('guide').onclick = toggleGuide;
+$('sheet').oncancel = (e) => {
+  e.preventDefault();
+  closeSheet();
+};
+$('return').onclick = closeSheet;
+$('atlas-button').onclick = () => sheet('atlas');
 function press(code) {
+  if (game.failed && state === 'play') return;
+  if (city && code === 'KeyF' && (state === 'atlas' || state === 'play')) return changeRoute();
+  if (game.flight && code !== 'Escape') return;
+  if (city && code === 'KeyM' && state === 'atlas') return closeSheet();
+  if (city && code === 'KeyG' && (state === 'play' || state === 'atlas') && !game.inside)
+    return toggleGuide();
+  if (city && code === 'KeyM' && state === 'play' && !game.inside) return sheet('atlas');
   if (state === 'play') {
     keys.add(code);
     game.action(code);
@@ -241,7 +385,7 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => {
-  if (state === 'play') panel('pause');
+  if (state === 'play' && !game.done) panel('pause');
 });
 canvas.onpointerdown = (e) => {
   dragging = [e.clientX, e.clientY];
@@ -298,18 +442,26 @@ function input(dt) {
 function followCamera(dt, cut = false) {
   const p = game.player;
   const narrow = camera.aspect < 1;
-  if (game.inside) {
-    target.set(p.x * 0.69, 1.085, p.z * 0.74);
-    destination.set(target.x, 4.65, p.z + (narrow ? 7.27 : 6.36));
+  if (game.flight) {
+    const { h, kind } = game.flight;
+    const chimney = kind === 'chimney',
+      high = chimney ? Math.max(4.2, p.y + 3.68) : 3.79;
+    const a = h.angle + (kind === 'back' ? Math.PI : 0) + (chimney ? -0.31 : 0.163);
+    const length = h.deep / 2 + (chimney ? 9.8 : 7.99);
+    destination.set(h.x + Math.sin(a) * length, high, h.z + Math.cos(a) * length);
+    target.set(p.x, Math.max(0.31, p.y + 0.978), p.z);
+  } else if (game.inside) {
+    target.set(p.x * (narrow ? 0.66 : 0.31), 1.075, p.z * 0.46);
+    destination.set(target.x, 5.75, p.z * 0.38 + (narrow ? 8.71 : 7.31));
   } else {
     target.set(p.x, 1.326 + p.y * 0.507, p.z);
-    const length = (narrow ? 6.31 : 5.41) * Math.cos(elevation);
+    const length = (city ? (narrow ? 7.6 : 6.47) : narrow ? 6.31 : 5.41) * Math.cos(elevation);
     const dx = Math.sin(orbit) * length,
       dz = Math.cos(orbit) * length;
     // Shorten a camera ray before it crosses a building or a large tree.
     let factor = 1;
     for (const [x, z, w, d] of outdoors.blocks) {
-      if (Math.min(w, d) < 1.25) continue;
+      if (Math.min(w, d) < 1.25 || (city && Math.min(w, d) > 2.65)) continue;
       for (let t = 0.12; t < factor; t += 0.06) {
         if (Math.abs(p.x + dx * t - x) < w + 0.28 && Math.abs(p.z + dz * t - z) < d + 0.28) {
           factor = Math.max(0.27, t - 0.08);
@@ -342,18 +494,46 @@ function menuFrame(t, dt) {
 function syncParcels() {
   game.gifts.forEach((g) => {
     const obj = parcels[g.id];
-    const parent = g.status === 'held' ? actor.grip : g.inside ? indoors[g.id].scene : outdoors.scene;
+    if (
+      city &&
+      g.status === 'delivered' &&
+      (!game.home ||
+        game.home.id !== game.destinations[g.id].id ||
+        game.unit !== game.destinations[g.id].unit)
+    ) {
+      obj.removeFromParent();
+      return;
+    }
+    const parent =
+      g.status === 'held'
+        ? actor.grip
+        : g.inside
+          ? city
+            ? game.world.scene
+            : indoors[g.id].scene
+          : outdoors.scene;
     if (obj.parent !== parent) parent.add(obj);
     obj.scale.setScalar(g.id === 1 ? 1.23 : 1);
     if (g.status === 'held') obj.position.set(0, 0, 0);
-    else if (g.status === 'delivered') obj.position.set(-1.711, g.id === 1 ? 0.475 : 0.39, -1.718);
-    else obj.position.set(g.x, 0.386 + g.y, g.z);
+    else if (g.status === 'delivered') {
+      const [x, z] = city ? game.room.tree : [-1.711, -2.72];
+      obj.position.set(x, g.id === 1 ? 0.475 : 0.39, z + 1.02);
+    } else obj.position.set(g.x, 0.386 + g.y, g.z);
     obj.rotation.y = g.status === 'free' ? 0.193 : 0;
   });
   for (let i = game.count; i < parcels.length; i++) parcels[i].removeFromParent();
 }
 function notify(event) {
   effect(event, game.inside);
+  if (event === 'lift') return sheet('elevator');
+  if (event === 'locked' || event === 'route') {
+    guide = true;
+    $('toast').textContent =
+      event === 'locked' ? entryNames.locked : entryNames.route + ' · ' + entryNames[game.entry.kind];
+    toastUntil = clock + 1.45;
+  }
+  if (['chimney', 'cellar', 'window', 'back'].includes(event)) followCamera(0, true);
+  if (event === 'awake') failedAt = clock;
   if (event === 'complete') return panel('done');
   if (event === 'step' && !game.inside) {
     const p = game.player;
@@ -365,31 +545,97 @@ function notify(event) {
     print.visible = true;
   }
   if (event === 'door' || event === 'reset') {
-    orbit = 0;
+    orbit = city && !game.inside && event === 'door' ? game.lastHome.angle + Math.PI : 0;
+    if (event === 'door') $('toast').textContent = '';
     game.world.scene.add(actor.model, shadow);
     followCamera(0, true);
   }
   if (event === 'pick' && game.held?.id === 1) event = 'heavy';
-  if (['awake', 'slide', 'train', 'delivered', 'heavy', 'reset'].includes(event)) {
-    $('toast').textContent = text[event];
+  if (
+    ['awake', 'warning', 'wrong', 'slide', 'train', 'delivered', 'heavy', 'reset'].includes(event) &&
+    (!game.failed || event === 'awake')
+  ) {
+    $('toast').textContent = text[event] || labels[event];
     toastUntil = clock + 1.9;
   }
 }
 function hud() {
-  const { kind, goal, ready, number } = game.task;
+  const { kind, goal, ready, number, home, inspect, method, locked } = game.task;
+  const en = lang === 'en';
   $('counter').textContent = text.presents + '  ' + game.delivered + ' / ' + game.count;
   $('clock').textContent = timeLabel(game.time);
-  $('objective').textContent = text.objectives[kind] + (number ? ' ' + number : '');
-  $('sleep').hidden = !game.inside;
+  let objective = text.objectives[kind] || '';
+  let action = text.actions[kind] || '';
+  if (city) {
+    $('atlas-button').hidden = state !== 'play' || game.inside || !!game.flight;
+    const target = game.goalHome;
+    $('entry').hidden = game.inside || !target || !!game.flight;
+    if (!game.inside) {
+      if (target) {
+        objective = labels.to + address(target, target.unit, en);
+        $('entry').textContent = accessText();
+      }
+      if (kind === 'pick') objective = labels.pick;
+      if (kind === 'enter' && ready)
+        action = (method ? entryNames[method] : labels.door) + ' · ' + address(home);
+      if (game.flight) objective = entryNames[game.flight.kind];
+    } else {
+      if (kind === 'stairs') {
+        action = entryNames.stairs;
+        objective = entryNames.climb;
+      }
+      if (kind === 'leave') {
+        action = labels.street;
+        objective = target ? labels.bad : labels.moveOut;
+      }
+      if (kind === 'down') {
+        action = labels.down;
+        objective = target ? labels.incorrect : labels.useExit;
+      }
+      if (kind === 'lift') {
+        action = labels.lift;
+        objective = target ? labels.to + address(target, target.unit, en) : labels.choose;
+      }
+    }
+    $('here').textContent =
+      (en ? 'Here' : 'Local') +
+      ' · ' +
+      (game.flight ? address(game.home || game.goalHome) : atlas.location(game, en)) +
+      (game.lobby ? ' · ' + labels.lobby : game.cellar ? ' · ' + entryNames.cellar : '');
+    $('quiet').textContent = game.cellar ? entryNames.quiet : labels.quiet;
+    atlas.radar(game, orbit, guide);
+  } else {
+    objective += number ? ' ' + number : '';
+    radar(game, goal, orbit, clock);
+  }
+  $('objective').textContent = objective;
+  $('sleep').hidden = $('quiet').hidden = !game.inside || !!game.lobby;
+  document.querySelector('.mission').classList.toggle('danger', game.noise >= 0.62);
   meter.value = game.noise;
-  $('hint').textContent = ready ? 'E   ·   ' + text.actions[kind] : '';
+  $('hint').textContent =
+    game.failed || game.flight
+      ? ''
+      : locked
+        ? entryNames.locked
+        : inspect
+          ? 'E   ·   ' + labels.door + ' · ' + address(inspect)
+          : ready
+            ? 'E   ·   ' + action
+            : '';
+  $('noise-pct').textContent = Math.round(100 * game.noise) + '%';
+  $('noise-bar').style.transform = 'scaleX(' + game.noise + ')';
+  document.querySelector('.keys').textContent = game.inside
+    ? lang === 'en'
+      ? 'WASD move　 •　 C crouch　 •　 E interact　 •　 Esc pause'
+      : 'WASD mover　 •　 C agachar　 •　 E interagir　 •　 Esc pausa'
+    : text.keys;
   if (clock > toastUntil) $('toast').textContent = '';
-  radar(game, goal, orbit, clock);
   const marker = $('marker');
-  marker.hidden = ready;
-  if (ready) return;
+  marker.hidden =
+    ready || !!game.flight || game.failed || (city && !guide && !locked && kind === 'enter');
+  if (marker.hidden) return;
   const d = Math.hypot(game.player.x - goal.x, game.player.z - goal.z);
-  anchor.set(goal.x, kind === 'enter' ? 3.52 : kind === 'pick' ? 1.47 : 2.38, goal.z);
+  anchor.set(goal.x, kind === 'enter' ? (city ? 1.76 : 3.52) : kind === 'pick' ? 1.47 : 2.38, goal.z);
   camera.updateMatrixWorld();
   anchor.project(camera);
   if (anchor.z > 1) {
@@ -400,7 +646,12 @@ function hud() {
     anchor.y = -0.68;
   }
   marker.style.left = T.MathUtils.clamp(50 + anchor.x * 50, 6, 94) + '%';
-  marker.style.top = T.MathUtils.clamp(50 - anchor.y * 50, 19, 80) + '%';
+  const left = T.MathUtils.clamp(50 + anchor.x * 50, 6, 94);
+  const minY =
+    game.inside && left < 42
+      ? Math.min(51, (100 * (document.querySelector('.mission').offsetHeight + 62)) / innerHeight)
+      : 19;
+  marker.style.top = T.MathUtils.clamp(50 - anchor.y * 50, minY, 80) + '%';
   marker.lastElementChild.textContent = Math.ceil(d) + ' m';
 }
 function playFrame(dt) {
@@ -412,9 +663,15 @@ function playFrame(dt) {
     left -= step;
   }
   game.events.splice(0).forEach(notify);
+  if (game.failed && failedAt !== null && clock - failedAt > 1.2) {
+    panel('lost');
+    return;
+  }
+  if (state !== 'play') return;
   const p = game.player;
   actor.model.position.set(p.x, p.y + 0.043, p.z);
   shadow.position.set(p.x, 0.051, p.z);
+  shadow.visible = !game.flight;
   actor.model.rotation.y = p.yaw;
   actor.animate(clock, dt, {
     velocity: p.speed || 0,
@@ -439,7 +696,15 @@ function frame(now) {
     if (state === 'menu') menuFrame(clock, dt);
     else playFrame(dt);
     const world = state === 'menu' ? outdoors : game.world;
-    world.update(dt, clock, game.alert);
+    world.update(
+      dt,
+      clock,
+      game.alert,
+      state === 'menu' ? null : game.player,
+      camera,
+      game.noise,
+      state === 'menu' ? null : game,
+    );
     renderer.render(world.scene, camera);
     music();
     frameCount++;

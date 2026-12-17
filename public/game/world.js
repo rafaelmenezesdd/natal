@@ -29,7 +29,7 @@ import {
 import { fir, lantern, house, sleigh, parcel } from './props.js';
 import { mission, randomSource, village, grounds, livingRoom } from './map.js';
 
-function sky(scene, rng) {
+export function sky(scene, rng) {
   const sphere = new T.Mesh(
     new T.SphereGeometry(95, 44, 24),
     new T.ShaderMaterial({
@@ -80,7 +80,7 @@ function sky(scene, rng) {
   glow.material.fog = false;
 }
 
-function blizzard(scene, rng, weather) {
+export function blizzard(scene, rng, weather) {
   if (weather === 'clear') return () => {};
   const storm = weather === 'storm';
   const positions = new Float32Array((storm ? 3800 : 1200) * 3);
@@ -115,7 +115,7 @@ function blizzard(scene, rng, weather) {
   };
 }
 
-function lighting(scene, indoor) {
+export function lighting(scene, indoor) {
   const hemi = new T.HemisphereLight(
     indoor ? 0xffe5c3 : 0xadcfff,
     indoor ? 0xc78967 : 0xb3abec,
@@ -137,6 +137,7 @@ function lighting(scene, indoor) {
   key.shadow.bias = -0.00022;
   key.shadow.radius = 2.2;
   put(scene, new T.DirectionalLight(0x8fcfff, indoor ? 0.54 : 1.57), 6, 7, -10);
+  return key;
 }
 
 // Secondary cottages use the same roof pitch and windows with fewer small meshes.
@@ -347,16 +348,47 @@ export function outside({ seed, density, buildings, weather }) {
   };
 }
 
-export function inside(style = 0) {
+// Keep the resident's state readable even if a chair blocks their face.
+const reactions = new Map();
+function reaction(symbol, background) {
+  if (!reactions.has(symbol)) {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 144;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = background;
+    ctx.beginPath();
+    ctx.roundRect(20, 6, 216, 110, 54);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(92, 99);
+    ctx.lineTo(154, 96);
+    ctx.lineTo(92, 140);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff6da';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 74px sans-serif';
+    ctx.fillText(symbol, 128, 62);
+    const texture = new T.CanvasTexture(c);
+    texture.colorSpace = T.SRGBColorSpace;
+    reactions.set(symbol, new T.SpriteMaterial({ map: texture, depthWrite: false }));
+  }
+  return reactions.get(symbol);
+}
+export function inside(style = 0, variant = 0, plan = livingRoom()) {
+  const wall = variant === 2 ? 0x35616a : variant === 1 ? 0xc59568 : plank;
+  const floor = variant === 2 ? 0x824532 : plank;
   const accent = [red, 0x22705b, 0x3b5495, 0x97254a][style];
   const scene = new T.Scene();
   scene.background = new T.Color(0x351f27);
   lighting(scene, true);
   const room = group(scene);
   for (let i = 0; i < 20; i++)
-    box(room, i % 3 ? plank : wood, 0, -0.115, -4.756 + i * 0.5, 12, 0.229, 0.498, 0.016);
+    box(room, i % 3 ? floor : wood, 0, -0.115, -4.756 + i * 0.5, 12, 0.229, 0.498, 0.016);
   for (let i = 0; i < 12; i++) {
-    box(room, plank, 0, 0.262 + i * 0.507, -5, 12.1, 0.499, 0.26, 0.03);
+    box(room, wall, 0, 0.262 + i * 0.507, -5, 12.1, 0.499, 0.26, 0.03);
     for (const s of [-1, 1]) box(room, wood, s * 6, 0.262 + i * 0.507, 0, 0.238, 0.5, 10, 0.029);
   }
   for (const x of [-5.79, -4.28, 0.96, 4.431, 5.79])
@@ -396,9 +428,10 @@ export function inside(style = 0) {
   rug.scale.z = 0.833;
   ring(room, gold, -1.3, 0.032, -1.275, 2.01, 0.027).rotation.x = PI / 2;
   room.children.at(-1).scale.y = 0.833;
-  fir(room, ...mission.tree, 3.624, true, true);
+  const tree = plan.tree || mission.tree;
+  fir(room, ...tree, 3.624, true, true);
   for (const s of [-1, 1])
-    parcel(room, s > 0 ? pine : 0xce6140).position.set(-1.617 + s * 0.8, 0.34, -2.864);
+    parcel(room, s > 0 ? pine : 0xce6140).position.set(tree[0] + s * 0.8, 0.34, tree[1] - 0.12);
   const fire = group(room, -5.231, 0, -1.9);
   fire.rotation.y = PI / 2;
   box(fire, 0x73382c, 0, 2.633, -0.264, 2.912, 5.26, 0.94, 0.148);
@@ -412,8 +445,59 @@ export function inside(style = 0) {
     const flame = oval(fire, lamp, i * 0.285, 0.61, 0.51, 0.201, 0.42 + 0.13 * Math.cos(i), 0.201);
     flame.rotation.z = i * 0.138;
   }
-  const light = put(scene, new T.PointLight(0xff7826, 9, 7), -3.981, 1.183, -1.683);
-  put(scene, new T.PointLight(0xffcb72, 7, 6), -1.59, 2.03, -1.574);
+  if (variant) fire.removeFromParent();
+  const light = put(scene, new T.PointLight(variant ? 0xffb45e : 0xff7826, 9, 7), -3.981, 1.183, -1.683);
+  put(scene, new T.PointLight(0xffcb72, 7, 6), tree[0], 2.03, tree[1] + 1.25);
+  if (variant === 1) {
+    // Kitchen with painted cupboards, brass handles and a dining bench.
+    const counter = group(room, -5.35, 0, -0.412);
+    counter.rotation.y = PI / 2;
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 1.15;
+      box(counter, 0x174955, x, 0.651, 0, 1.141, 1.32, 1.126, 0.048);
+      box(counter, 0x327167, x, 0.621, 0.553, 1.017, 1.016, 0.078, 0.039);
+      box(counter, gold, x, 1.014, 0.618, 0.38, 0.055, 0.066);
+      box(counter, 0x285851, x, 3.472, -0.045, 1.133, 1.372, 0.984, 0.044);
+      oval(counter, gold, x, 3.132, 0.477, 0.059);
+    }
+    box(counter, fur, 0, 1.366, 0.043, 5.894, 0.177, 1.303, 0.074);
+    for (const s of [-1, 1]) {
+      cylinder(counter, dark, s * 0.407, 1.478, 0.09, 0.281, 0.281, 0.064, 20);
+      box(room, wood, -2.113 + s * 0.77, 0.506, 1.455, 0.135, 1, 0.811);
+    }
+    box(room, wood, -2.061, 1.032, 1.46, 2.288, 0.191, 1.521, 0.088);
+    box(room, accent, -2.063, 1.138, 1.46, 0.83, 0.046, 1.538);
+    cylinder(room, fur, -2.063, 1.191, 1.46, 0.438, 0.378, 0.079);
+    for (let j = 0; j < 4; j++)
+      oval(
+        room,
+        j % 2 ? red : gold,
+        -2.066 + 0.176 * Math.sin(j * 1.53),
+        1.359,
+        1.462 + 0.176 * Math.cos(j * 1.53),
+        0.127,
+      );
+    cylinder(room, lamp, -2, 3.934, 1.46, 0.213, 0.531, 0.46);
+    cylinder(room, dark, -2, 4.813, 1.46, 0.032, 0.032, 1.383);
+  }
+  if (variant === 2) {
+    // An apartment overlooking the neighboring rooftops.
+    for (let i = 0; i < 7; i++) {
+      const h = 1 + ((i * 7) % 5) * 0.359;
+      box(window, 0x132039, -1.76 + i * 0.582, -1.57 + h / 2, 0.163, 0.551, h, 0.021);
+      for (let j = 0; j < 4; j++)
+        if (0.39 + j * 0.411 < h)
+          box(window, lamp, -1.76 + i * 0.582, -1.39 + j * 0.411, 0.18, 0.164, 0.174, 0.031);
+    }
+    box(room, 0x523341, -3.74, 0.397, -3.609, 2.7, 0.751, 1.96, 0.136);
+    box(room, fur, -3.74, 0.872, -3.609, 2.695, 0.357, 1.934, 0.167);
+    box(room, accent, -3.212, 1.01, -3.609, 1.64, 0.266, 1.945, 0.122);
+    for (const j of [-1, 1]) oval(room, fur, -4.593, 1.184, -3.609 + j * 0.449, 0.391, 0.149, 0.429);
+    box(room, wood, -0.33, 0.617, -4.026, 2.55, 1.254, 1.16, 0.044);
+    box(room, dark, -0.33, 2.128, -4.212, 2.44, 1.406, 0.171, 0.066);
+    box(room, 0x223348, -0.33, 2.128, -4.109, 2.247, 1.23, 0.058);
+    box(room, dark, -0.33, 1.33, -4.15, 0.883, 0.151, 0.35);
+  }
   halo(fire, 0, 0.824, 0.8, 3.648, 0.844);
   const sofa = group(room, 3.947, 0, 0.229);
   sofa.rotation.y = -PI / 2;
@@ -447,14 +531,23 @@ export function inside(style = 0) {
   }
   batch(room);
   sofa.add(head);
+  const sleeping = reaction('Zzz', '#133a50'),
+    stirring = reaction('?', '#aa620e'),
+    startled = reaction('!', '#b82227');
+  const icon = put(scene, new T.Sprite(sleeping), 3.82, 2.25, 1.19);
   return {
     scene,
-    ...livingRoom(),
-    update(dt, t, alert = 0) {
+    ...plan,
+    update(dt, t, alert = 0, player, camera, noise = 0) {
       const awake = Math.min(1, alert * 3);
+      const concerned = noise >= 0.62;
+      icon.material = awake ? startled : concerned ? stirring : sleeping;
+      icon.scale.set(awake ? 1.61 : 1.22, awake ? 0.918 : 0.694, 1);
+      icon.position.y = 2.13 + 0.068 * Math.cos(2 * t) + 0.27 * awake;
+      icon.position.x = 3.89 + (awake ? 0.07 * Math.sin(t * 35) : 0);
       head.position.set(0.987 - 0.274 * awake, 1.041 + awake * 0.425 + 0.019 * Math.cos(t * 2), 0.081);
       head.rotation.z = -0.23 * awake;
-      head.rotation.y = 0.48 - 0.47 * awake;
+      head.rotation.y = 0.48 - 0.47 * awake + (concerned ? 0.124 * Math.sin(6 * t) : 0);
       for (const eye of eyes) eye.scale.y = 0.015 + awake * 0.049;
       light.intensity = 11 + 0.47 * Math.sin(t * 12) + 0.36 * Math.cos(t * 8);
     },

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Mapa da vila · Christmas Delivery Chaos</title>
+    <title>Editor da cidade · Christmas Delivery Chaos</title>
     <link rel="stylesheet" href="game/game.css" />
     <style>
       main {
@@ -123,12 +123,105 @@
           font-size: 14px;
         }
       }
+      aside {
+        position: fixed;
+        right: 20px;
+        top: 20px;
+        width: min(412px, calc(100vw - 355px));
+        text-align: right;
+      }
+      #views {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+      }
+      #views button,
+      #selection {
+        background: #05202bef;
+        border: 1px solid #ffe5ab66;
+        border-radius: 22px;
+        font-size: 15px;
+        padding: 9px 15px;
+      }
+      #selection {
+        margin-top: 6px;
+        display: inline-block;
+      }
+      #destinations button {
+        display: block;
+        text-align: left;
+        margin: 4px auto;
+        width: 100%;
+        font-size: 14px;
+        padding: 5px 10px;
+        border-radius: 9px;
+        background: #ffffff0b;
+        color: #ffdc99;
+      }
+      #destinations button[aria-pressed='true'] {
+        background: #ffcb65;
+        color: #102b38;
+      }
+      @media (min-width: 721px) {
+        main {
+          max-height: calc(100dvh - 40px);
+          padding: 15px 20px;
+          scrollbar-width: thin;
+        }
+        label {
+          margin: 6px 0;
+        }
+        input,
+        select {
+          padding: 4px 7px;
+        }
+        h2 {
+          margin-bottom: 7px;
+        }
+        .row > * {
+          min-height: 26px;
+        }
+        .primary {
+          margin: 8px auto 11px;
+        }
+      }
+      @media (max-width: 720px) {
+        aside {
+          top: 6px;
+          right: 5px;
+          width: 98vw;
+        }
+        #views,
+        #selection {
+          justify-content: center;
+        }
+        #views button,
+        #selection {
+          font-size: 13px;
+          padding: 6px 10px;
+        }
+        #selection {
+          display: block;
+          text-align: center;
+        }
+        #destinations {
+          display: flex;
+          gap: 5px;
+        }
+        #destinations button {
+          font-size: 12px;
+          padding: 4px;
+        }
+        #scenario {
+          margin-bottom: 5px;
+        }
+      }
     </style>
   </head>
   <body>
     <canvas id="world"></canvas>
     <main>
-      <h2>Mapa da vila</h2>
+      <h2>Editor da cidade</h2>
       <p id="scenario"></p>
       <form>
         <label
@@ -136,12 +229,27 @@
           ><input type="number" id="seed" required min="0" max="4294967295" step="1"
         /></label>
         <label
-          ><span id="densityLabel">Floresta</span
-          ><input type="range" min=".55" max="1.5" step=".05" id="density"
+          ><span id="sizeLabel">Quarteirões</span
+          ><select id="size">
+            <option>9</option>
+            <option>12</option>
+            <option>16</option>
+          </select></label
+        >
+        <label
+          ><span id="towersLabel">Prédios (%)</span
+          ><input type="number" id="towers" min="15" max="80" required
         /></label>
         <label
-          ><span id="buildingsLabel">Casas vizinhas</span
-          ><input type="number" id="buildings" min="4" max="10" required
+          ><span id="heightLabel">Pisos (máx.)</span
+          ><input type="number" id="height" min="3" max="8" required
+        /></label>
+        <label
+          ><span id="widthLabel">Rua (m)</span><input type="number" id="width" min="7" max="12" required
+        /></label>
+        <label
+          ><span id="densityLabel">Árvores</span
+          ><input type="range" min=".55" max="1.5" step=".05" id="density"
         /></label>
         <label
           ><span id="countLabel">Entregas</span
@@ -159,14 +267,22 @@
           </select></label
         >
         <div class="row">
-          <button type="button" id="shuffle">Sortear</button><button id="apply">Gerar mapa</button>
+          <button type="button" id="shuffle">Sortear</button><button id="apply">Gerar cidade</button>
         </div>
       </form>
-      <a class="primary" id="play">Jogar na vila</a>
+      <a class="primary" id="play">Jogar nesta cidade</a>
       <div class="row"><button id="save">Salvar JSON</button><button id="load">Importar</button></div>
       <input type="file" id="file" accept=".json" hidden />
+      <div id="destinations"></div>
       <p role="status" id="warning"></p>
     </main>
-    <script type="module" src="game/editor.js"></script>
+    <aside>
+      <div id="views">
+        <button id="plan">Vista aérea</button><button id="spin">Girar</button
+        ><button id="near">Ver fachada</button>
+      </div>
+      <p id="selection"></p>
+    </aside>
+    <script type="module" src="game/city-editor.js"></script>
   </body>
 </html>

@@ -40,6 +40,8 @@ export class Delivery {
     this.slips = 0;
     this.awakened = 0;
     this.done = false;
+    this.failed = false;
+    this.warned = false;
     this.steps = 0;
     this.walked = 0;
     this.wave = 0;
@@ -80,7 +82,12 @@ export class Delivery {
   sound(amount) {
     if (this.inside && !this.alert) {
       this.noise = Math.min(1, this.noise + amount);
+      if (this.noise >= 0.62 && this.noise < 1 && !this.warned) {
+        this.warned = true;
+        this.events.push('warning');
+      }
       if (this.noise >= 1) {
+        this.failed = this.done = true;
         this.awakened++;
         this.alert = 3;
         this.events.push('awake');
@@ -178,6 +185,7 @@ export class Delivery {
     this.alert = Math.max(0, this.alert - dt);
     this.slide = Math.max(0, this.slide - dt);
     this.noise = Math.max(0, this.noise - dt * 0.158);
+    if (this.noise < 0.39) this.warned = false;
     const p = this.player;
     const ice = !this.inside && withinIce(p.x, p.z);
     this.crouch = !!input.crouch && p.grounded;
@@ -221,6 +229,7 @@ export class Delivery {
     }
     if (
       this.inside &&
+      !this.lobby &&
       Math.abs(p.x - 0.16) < 1.03 &&
       Math.abs(p.z - 1.465) < 0.29 &&
       p.grounded &&
