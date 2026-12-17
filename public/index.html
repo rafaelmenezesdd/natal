@@ -1,46 +1,81 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Natal — Prévia do projeto</title>
-  <style>
-    :root {
-      color-scheme: light;
-      background: #f7f3eb;
-      color: #1d382f;
-      font-family: system-ui, sans-serif;
-    }
-    body {
-      box-sizing: border-box;
-      min-height: 100svh;
-      display: grid;
-      place-items: center;
-      margin: 0;
-      padding: 2rem;
-    }
-    main {
-      width: min(100%, 34rem);
-      padding-block: clamp(2rem, 8vw, 5rem);
-      border-top: 1px solid #9b7450;
-      border-bottom: 1px solid #9b7450;
-    }
-    h1 {
-      margin: 0;
-      font: 400 clamp(4rem, 14vw, 8rem)/1 Georgia, serif;
-    }
-    p {
-      max-width: 32ch;
-      margin: 1.25rem 0 0;
-      font-size: 1.125rem;
-      line-height: 1.6;
-    }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Natal</h1>
-    <p>As novas versões publicadas do projeto aparecem sempre neste endereço.</p>
-  </main>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+    <meta name="theme-color" content="#072431" />
+    <title>Christmas Delivery Chaos</title>
+    <link rel="stylesheet" href="game/game.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="loading">Christmas Delivery Chaos</div>
+    <section id="menu" hidden>
+      <div class="menu-inner">
+        <h1>Christmas<br />Delivery<br /><em>Chaos</em></h1>
+        <p class="tag" data-text="village">Vila do Papai Noel</p>
+        <div class="picker">
+          <button id="left" aria-label="Anterior">&#8249;</button>
+          <span id="name"></span>
+          <button id="right" aria-label="Próximo">&#8250;</button>
+        </div>
+        <button class="primary" id="start" data-text="start">Jogar</button>
+        <div class="row">
+          <button id="help" data-text="help">Controles</button>
+          <a href="arte.html" id="art" data-text="art">Artes</a>
+          <a href="editor.html" id="map-link" data-text="map">Mapa</a>
+        </div>
+      </div>
+    </section>
+    <div id="tools" hidden>
+      <button id="sound" data-text="sound">Som</button>
+      <button id="language">EN</button>
+      <button id="pause" hidden aria-label="Pausa">II</button>
+    </div>
+    <section id="hud" hidden>
+      <div class="mission">
+        <div><strong id="counter"></strong> <span id="clock"></span></div>
+        <p id="objective"></p>
+        <div id="sleep" hidden>
+          <span data-text="noise">Barulho</span
+          ><meter min="0" max="1" low=".48" high=".78" optimum=".2"></meter>
+        </div>
+      </div>
+      <canvas id="radar" aria-hidden="true" width="320" height="320"></canvas>
+      <div id="marker"><i></i><span></span></div>
+      <div id="hint"></div>
+      <div id="toast" role="status"></div>
+      <div class="keys" data-text="keys"></div>
+      <div id="mobile">
+        <div id="stick"><span></span></div>
+        <button data-key="KeyE">E</button>
+        <button data-key="Space" data-text="jump">Pular</button>
+        <button data-key="KeyC" data-text="tiptoe">Agachar</button>
+        <button data-key="ShiftLeft" data-text="run">Correr</button>
+      </div>
+    </section>
+    <dialog id="panel">
+      <h2 id="heading"></h2>
+      <p id="report"></p>
+      <div id="instructions">
+        <p data-text="goal"></p>
+        <div id="bindings"></div>
+        <label
+          ><span data-text="quality"></span>
+          <select id="quality"></select>
+        </label>
+        <label
+          ><span data-text="amount"></span>
+          <select id="amount">
+            <option>1</option>
+            <option selected>3</option>
+          </select>
+        </label>
+      </div>
+      <button id="resume" class="primary"></button>
+      <button id="back" data-text="menu"></button>
+    </dialog>
+    <output id="stats" hidden></output>
+    <script type="module" src="game/main.js"></script>
+  </body>
 </html>

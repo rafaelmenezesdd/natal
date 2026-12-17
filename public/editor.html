@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mapa da vila · Christmas Delivery Chaos</title>
+    <link rel="stylesheet" href="game/game.css" />
+    <style>
+      main {
+        position: fixed;
+        left: 20px;
+        top: 20px;
+        background: #05202bea;
+        border: 1px solid #ffe5ab66;
+        border-radius: 19px;
+        padding: 20px;
+        width: min(300px, 92vw);
+      }
+      h2 {
+        font-size: 27px;
+      }
+      main {
+        max-height: 95dvh;
+        overflow: auto;
+        z-index: 2;
+      }
+      .badge {
+        position: fixed;
+        background: #072431;
+        border: 2px solid #ffca69;
+        border-radius: 50%;
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        color: #ffcf72;
+        font: 17px Lilita;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        box-shadow: 0 3px 8px #2225;
+      }
+      #scenario {
+        font-size: 14px;
+        color: #ffda8b;
+      }
+      select {
+        width: 48%;
+      }
+      .row button {
+        font-weight: 700;
+      }
+      #apply {
+        color: var(--gold);
+      }
+      label {
+        margin: 12px 0;
+      }
+      input {
+        width: 48%;
+        min-width: 0;
+        border: 1px solid #fff3;
+        background: #143842;
+        color: white;
+        border-radius: 8px;
+        padding: 6px;
+        font: inherit;
+      }
+      .primary {
+        font-size: 20px;
+        margin: 12px auto;
+        width: 100%;
+      }
+      .row {
+        font-size: 16px;
+        justify-content: space-around;
+        width: 100%;
+      }
+      #warning {
+        color: #ffca79;
+        font-size: 15px;
+      }
+      @media (max-width: 720px) {
+        main {
+          top: auto;
+          bottom: 1dvh;
+          left: 4vw;
+          width: 92vw;
+          padding: 8px 14px;
+          max-height: 47dvh;
+        }
+        form {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 2px 12px;
+        }
+        form .row {
+          grid-column: 1/-1;
+        }
+        h2 {
+          display: none;
+        }
+        label {
+          margin: 1px 0;
+          font-size: 13px;
+          gap: 4px;
+        }
+        label:first-child {
+          grid-column: 1/-1;
+        }
+        select,
+        input {
+          padding: 3px;
+        }
+        .primary {
+          margin: 5px auto;
+        }
+        .row > * {
+          min-height: 29px;
+        }
+        .badge {
+          height: 26px;
+          width: 26px;
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <main>
+      <h2>Mapa da vila</h2>
+      <p id="scenario"></p>
+      <form>
+        <label
+          ><span id="seedLabel">Semente</span
+          ><input type="number" id="seed" required min="0" max="4294967295" step="1"
+        /></label>
+        <label
+          ><span id="densityLabel">Floresta</span
+          ><input type="range" min=".55" max="1.5" step=".05" id="density"
+        /></label>
+        <label
+          ><span id="buildingsLabel">Casas vizinhas</span
+          ><input type="number" id="buildings" min="4" max="10" required
+        /></label>
+        <label
+          ><span id="countLabel">Entregas</span
+          ><select id="count">
+            <option>1</option>
+            <option>3</option>
+          </select></label
+        >
+        <label
+          ><span id="weatherLabel">Clima</span
+          ><select id="weather">
+            <option id="snow" value="snow">Neve</option>
+            <option id="clear" value="clear">Limpo</option>
+            <option id="storm" value="storm">Nevasca</option>
+          </select></label
+        >
+        <div class="row">
+          <button type="button" id="shuffle">Sortear</button><button id="apply">Gerar mapa</button>
+        </div>
+      </form>
+      <a class="primary" id="play">Jogar na vila</a>
+      <div class="row"><button id="save">Salvar JSON</button><button id="load">Importar</button></div>
+      <input type="file" id="file" accept=".json" hidden />
+      <p role="status" id="warning"></p>
+    </main>
+    <script type="module" src="game/editor.js"></script>
+  </body>
+</html>

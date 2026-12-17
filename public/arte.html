@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#06242b" />
+    <title>Christmas Delivery Chaos · Arte conceitual</title>
+    <meta
+      name="description"
+      content="Conheça os personagens, os cenários e a identidade visual de Christmas Delivery Chaos em dez artes conceituais."
+    />
+    <link rel="preload" href="fonts/lilita.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="art/equipe.webp" as="image" />
+    <link rel="stylesheet" href="gallery.css" />
+    <script type="module" src="gallery.js"></script>
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="page">
+      <header>
+        <a class="brand" href="./" aria-label="Christmas Delivery Chaos">
+          <span class="brand-top">Christmas</span>
+          <span>Delivery <strong>Chaos</strong></span>
+        </a>
+        <div class="tools">
+          <a href="./" id="play-link">Jogar</a>
+          <button id="guide-open" aria-haspopup="dialog">
+            <span class="swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span data-word="guide">Direção de arte</span>
+          </button>
+          <div class="languages" role="group" aria-label="Idioma">
+            <button lang="pt-BR" aria-label="Português" aria-pressed="true">PT</button>
+            <button lang="en" aria-label="English" aria-pressed="false">EN</button>
+          </div>
+        </div>
+      </header>
+      <main>
+        <div class="stage">
+          <section class="story" aria-live="polite" aria-atomic="true">
+            <div class="eyebrow">
+              <i class="spark"></i><span data-word="concept">Arte conceitual</span>
+            </div>
+            <h1>A equipe de entregas</h1>
+            <p id="description">
+              Noel tenta equilibrar os pacotes. A Duende já se prepara para o pior. A Rena e o Boneco de
+              Neve ainda acham que vai dar certo.
+            </p>
+          </section>
+          <button class="frame" id="zoom" aria-haspopup="dialog" aria-label="Ampliar imagem">
+            <img
+              id="hero"
+              src="art/equipe.webp"
+              alt="Os quatro entregadores de Natal"
+              fetchpriority="high"
+            />
+            <span class="expand" aria-hidden="true"><i></i></span>
+          </button>
+          <div class="controls">
+            <button class="round" data-move="-1" aria-label="Arte anterior">
+              <i class="arrow"></i>
+            </button>
+            <span class="counter"><b id="number">01</b><i>/</i>10</span>
+            <button class="round forward" data-move="1" aria-label="Próxima arte">
+              <i class="arrow"></i>
+            </button>
+          </div>
+        </div>
+        <nav id="strip" aria-label="Galeria"></nav>
+      </main>
+    </div>
+    <dialog id="viewer" aria-labelledby="viewer-heading">
+      <div class="viewer-tools">
+        <h2 id="viewer-heading"></h2>
+        <a id="download" download><span data-word="save">Baixar imagem</span></a>
+        <button class="round close" autofocus aria-label="Fechar"></button>
+      </div>
+      <div class="enlarged">
+        <button class="round" data-move="-1" aria-label="Arte anterior"><i class="arrow"></i></button>
+        <img id="large" alt="" />
+        <button class="round" data-move="1" aria-label="Próxima arte"><i class="arrow"></i></button>
+      </div>
+    </dialog>
+    <dialog id="guide" aria-labelledby="guide-heading">
+      <button class="round close" aria-label="Fechar" autofocus></button>
+      <div class="eyebrow"><i class="spark"></i><span data-word="concept">Arte conceitual</span></div>
+      <h2 id="guide-heading" data-word="guide">Direção de arte</h2>
+      <p data-word="intro"></p>
+      <h3 data-word="colors"></h3>
+      <ul id="palette"></ul>
+      <h3 data-word="lighting"></h3>
+      <p data-word="lightNotes"></p>
+      <h3 data-word="ui"></h3>
+      <p data-word="uiNotes"></p>
+    </dialog>
+  </body>
+</html>

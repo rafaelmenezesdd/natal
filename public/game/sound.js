@@ -1,0 +1,72 @@
+const tones = {
+  pick: [523, 784],
+  delivered: [659, 784, 988],
+  jump: [294, 440],
+  throw: [370, 247],
+  complete: [523, 659, 784, 1047, 988, 1175, 1568],
+  door: [330, 220],
+  slide: [392, 349, 262],
+  train: [700, 700],
+  awake: [196, 131],
+  reset: [440, 660],
+};
+let context;
+let enabled = true;
+let next = 0;
+let note = 0;
+const melody = [
+  76, 0, 79, 81, 83, 0, 79, 0, 74, 0, 78, 79, 81, 0, 74, 0, 72, 0, 76, 79, 83, 81, 79, 76, 74, 0, 71, 74,
+  79, 0, 0, 0,
+];
+
+export function audioOn(on) {
+  enabled = on;
+  if (!context && on && window.AudioContext) context = new AudioContext();
+  if (context) {
+    if (on) context.resume();
+    else context.suspend();
+  }
+}
+
+function play(frequency, delay, length, volume, wave = 'sine') {
+  const oscillator = context.createOscillator(),
+    gain = context.createGain();
+  const start = context.currentTime + delay;
+  oscillator.type = wave;
+  oscillator.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.00001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.009);
+  gain.gain.exponentialRampToValueAtTime(0.00001, start + length);
+  oscillator.connect(gain);
+  gain.connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + length);
+}
+
+export function effect(event, indoor) {
+  if (!enabled || !context) return;
+  if (event === 'step' || event === 'land') {
+    play(
+      (indoor ? 147 : 99) + Math.random() * 19,
+      0,
+      0.11,
+      event === 'land' ? 0.114 : 0.047,
+      'triangle',
+    );
+  }
+  tones[event]?.forEach((freq, i) => play(freq, i * 0.095, 0.426, 0.064));
+}
+
+export function music() {
+  if (!enabled || !context || context.currentTime < next) return;
+  const value = melody[note];
+  next = context.currentTime + 0.307;
+  if (value) {
+    const hz = 440 * 2 ** ((value - 69) / 12);
+    play(hz, 0, 0.95, 0.025);
+    play(hz * 2.008, 0, 0.565, 0.006);
+    if (note % 4 === 0) play(hz * 0.25, 0, 1.289, 0.021);
+  }
+  note = (note + 1) % melody.length;
+  if (!note) next += 5.2;
+}
