@@ -115,10 +115,22 @@ test('wrong street, wrong apartment and an invalid floor cannot complete a deliv
   assert.equal(game.delivered, 1);
   assert.equal(game.held, null);
 });
+function unseal(game) {
+  if (!game.lockTarget) return;
+  if (!game.charges) {
+    const door = game.lockTarget.door;
+    playerAt(game, [-1, 9.7]);
+    game.tick(1 / 60, { x: 0, z: 0 });
+    playerAt(game, door);
+  }
+  game.action('KeyL');
+  for (const n of game.puzzle.pattern) game.action('Digit' + (n + 1));
+}
 test('each facade is enterable even without a parcel and lobbies are safe', () => {
   const game = new CityDelivery(cityGrounds(standard));
   for (const h of standard.homes) {
     playerAt(game, h.door);
+    unseal(game);
     game.action('KeyE');
     assert.equal(game.home.id, h.id);
     if (h.tall) {
@@ -162,6 +174,7 @@ test('running wakes the resident, stops play and allows a clean retry with the s
 test('quiet footsteps let noise drop, then a jump and a noisy toy can trigger failure', () => {
   const game = new CityDelivery(cityGrounds(standard));
   playerAt(game, game.destinations[0].door);
+  unseal(game);
   game.action('KeyE');
   game.sound(0.712);
   for (let i = 0; i < 240; i++) game.tick(1 / 60, { x: 0, z: 0, crouch: true });

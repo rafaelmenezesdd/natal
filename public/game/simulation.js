@@ -76,9 +76,13 @@ export class Delivery {
       return { kind: 'finish', goal: sleigh, ready: distance(player, sleigh) < 3.35 };
     const free = this.gifts.filter((g) => g.status === 'free' && !g.inside);
     const gift = free.sort((a, b) => distance(a, player) - distance(b, player))[0];
+    if (!gift) return { kind: 'assist', goal: sleigh, ready: false };
     return { kind: 'pick', goal: gift, ready: distance(player, gift) < 1.82 };
   }
 
+  sees(gift) {
+    return gift.inside === this.inside;
+  }
   sound(amount) {
     if (this.inside && !this.alert) {
       this.noise = Math.min(1, this.noise + amount);
@@ -123,7 +127,7 @@ export class Delivery {
     if (code === 'KeyR') {
       Object.assign(p, at(this.inside ? [1, -0.5] : [0, 9]), { vx: 0, vz: 0, vy: 0, grounded: true });
       for (const gift of this.gifts) {
-        if (gift.status === 'free')
+        if (gift.status === 'free' && this.sees(gift))
           Object.assign(gift, at(gift.inside ? [0, 0] : mission.gifts[gift.id]), {
             vx: 0,
             vy: 0,
@@ -240,7 +244,13 @@ export class Delivery {
       this.events.push('train');
     }
     for (const gift of this.gifts) {
-      if (gift.status !== 'free' || gift.inside !== this.inside || (!gift.y && !gift.vy)) continue;
+      if (
+        gift.status !== 'free' ||
+        !this.sees(gift) ||
+        (this.team && gift.thrower !== this.actorId) ||
+        (!gift.y && !gift.vy)
+      )
+        continue;
       gift.x += gift.vx * dt;
       gift.z += gift.vz * dt;
       gift.vy -= 12 * dt;

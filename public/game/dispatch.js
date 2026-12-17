@@ -44,8 +44,7 @@ function interaction(kind, coord, p, r = 1.85) {
   return { kind, goal, ready: distance(p, goal) < r };
 }
 
-// Unlike the village, any front door can be visited, with or without a parcel.
-// Scenes are shared by template. A parcel keeps its logical address independently.
+// Only mission houses have sealed front doors. Other homes are free to explore.
 export class CityDelivery extends Delivery {
   constructor(grounds, makeRoom = roomPlan, count = 3) {
     super(grounds, null, count);
@@ -65,6 +64,70 @@ export class CityDelivery extends Delivery {
     this.cellar = false;
     this.flight = null;
     this.choice = 0;
+    this.opened = new Set();
+    this.charges = 1;
+    this.puzzle = null;
+    this.assist = -1;
+  }
+  get space() {
+    return this.inside ? this.home.id + '/' + (this.cellar ? 'c' : this.unit) : 'street';
+  }
+  sees(gift) {
+    return super.sees(gift) && (!gift.inside || gift.space === this.space);
+  }
+  sealed(h) {
+    return !h.tall && !this.opened.has(h.id) && this.stops.some((d) => d.id === h.id);
+  }
+  get stops() {
+    return this.destinations.slice(0, this.count);
+  }
+  get canUnlatch() {
+    return (
+      this.inside &&
+      !this.cellar &&
+      this.sealed(this.home) &&
+      distance(this.player, position(this.room.exit)) < 2.12
+    );
+  }
+  get lockTarget() {
+    if (this.inside || this.flight || this.done) return null;
+    const { h, d } = this.nearest;
+    return d < 1.91 && this.sealed(h) ? h : null;
+  }
+  unlock(h) {
+    this.opened.add(h.id);
+    if (this.goalHome?.id === h.id) this.choice = 0;
+    this.puzzle = null;
+    this.events.push('unlocked');
+  }
+  tool(code) {
+    const h = this.lockTarget;
+    if (!h || !this.charges || code === 'Escape') {
+      this.puzzle = null;
+      return;
+    }
+    if (code === 'KeyL' && !this.puzzle && this.player.grounded) {
+      // A festive sequence of three emblems, different for each seal and round.
+      const n = (this.grounds.layout.seed + h.id * 13 + this.round * 17) % 27;
+      this.puzzle = {
+        id: h.id,
+        pattern: [n % 3, Math.floor(n / 3) % 3, Math.floor(n / 9)],
+        step: 0,
+        miss: false,
+      };
+      this.player.vx = this.player.vz = 0;
+      return;
+    }
+    if (!this.puzzle || this.puzzle.id !== h.id) return;
+    if (!/^Digit[123]$/.test(code)) return;
+    const p = this.puzzle;
+    p.miss = Number(code[5]) - 1 !== p.pattern[p.step];
+    p.step = p.miss ? 0 : p.step + 1;
+    this.events.push(p.miss ? 'miss' : 'chime');
+    if (p.step === 3) {
+      this.charges--;
+      this.unlock(h);
+    }
   }
   get world() {
     return this.inside ? this.room : this.grounds;
@@ -73,16 +136,21 @@ export class CityDelivery extends Delivery {
     return !this.cellar && !!this.home?.tall && !this.unit;
   }
   get entry() {
-    return this.goalHome?.routes[this.choice];
+    const h = this.goalHome;
+    if (h && this.opened.has(h.id) && this.choice === 0) return { kind: 'door', point: h.door };
+    return h?.routes[this.choice - (h && this.opened.has(h.id) ? 1 : 0)];
   }
   get goalHome() {
-    return this.held ? this.destinations[this.held.id] : null;
+    if (this.held) return this.destinations[this.held.id];
+    if (this.assist >= 0 && this.gifts[this.assist]?.status !== 'delivered')
+      return this.destinations[this.assist];
+    return null;
   }
   get rightDoor() {
     return this.home && this.goalHome?.id === this.home.id;
   }
   get rightRoom() {
-    return this.rightDoor && this.unit === this.goalHome.unit;
+    return !!this.held && this.rightDoor && this.unit === this.goalHome.unit;
   }
   get nearest() {
     let closest = null,
@@ -101,39 +169,45 @@ export class CityDelivery extends Delivery {
     if (!this.inside) {
       const base = super.task;
       const { h, d } = this.nearest;
-      if (this.held) {
-        const target = this.goalHome;
-        const close = target.routes
-          .map((r) => ({ ...r, d: distance(p, position(r.point)) }))
-          .sort((a, b) => a.d - b.d)[0];
-        if (close.d < 1.51) {
+      if (!this.held && base.ready) return base;
+      const target = this.goalHome;
+      const candidates = target ? [target] : this.stops;
+      for (const stop of candidates) {
+        const close = stop.routes.find((r) => distance(p, position(r.point)) < 1.51);
+        if (close)
           return {
             kind: 'enter',
-            home: target,
+            home: stop,
             method: close.kind,
             goal: position(close.point),
             ready: true,
           };
-        }
-        if (h.id === target.id || d >= 1.91)
-          return {
-            kind: 'enter',
-            home: target,
-            method: this.entry.kind,
-            goal: position(this.entry.point),
-            ready: false,
-            locked: h.id === target.id && d < 1.91 && !h.tall,
-          };
       }
       if (d < 1.91) {
-        if (this.held) return { ...interaction('enter', h.door, p, 1.91), home: h };
-        if (!base.ready) return { ...base, inspect: h };
+        if (this.sealed(h)) {
+          return {
+            kind: 'enter',
+            home: h,
+            locked: true,
+            ready: false,
+            goal: position(target ? this.entry.point : h.door),
+          };
+        }
+        return { ...interaction('enter', h.door, p, 1.91), home: h, method: h.tall ? 'front' : 'door' };
       }
-
+      if (target)
+        return {
+          kind: 'enter',
+          home: target,
+          method: this.entry.kind,
+          goal: position(this.entry.point),
+          ready: false,
+        };
       return base;
     }
-    const parcel = this.gifts.find((g) => g.status === 'free' && g.inside);
-    if (parcel) return { kind: 'pick', goal: parcel, ready: distance(p, parcel) < 1.87 };
+    const parcel = !this.held && this.gifts.find((g) => g.status === 'free' && this.sees(g));
+    if (parcel && (!this.team || distance(p, parcel) < 1.87))
+      return { kind: 'pick', goal: parcel, ready: distance(p, parcel) < 1.87 };
     if (this.cellar) return interaction('stairs', this.room.exit, p, 1.78);
     if (this.lobby) {
       const elevator = interaction('lift', lift, p, 2.17);
@@ -211,7 +285,13 @@ export class CityDelivery extends Delivery {
     if (!this.lobby) super.sound(amount);
   }
   tick(dt, input) {
-    if (!this.flight) return super.tick(dt, input);
+    if (this.done) return;
+    if (this.puzzle && this.opened.has(this.puzzle.id)) this.puzzle = null;
+    if (!this.charges && !this.inside && distance(this.player, position(mission.sleigh)) < 3.48) {
+      this.charges = 1;
+      this.events.push('refill');
+    }
+    if (!this.flight) return super.tick(dt, this.puzzle ? { x: 0, z: 0 } : input);
     this.time += dt;
     if (animateEntry(this.player, this.flight, dt)) {
       const { h, kind } = this.flight;
@@ -221,27 +301,33 @@ export class CityDelivery extends Delivery {
   }
   action(code) {
     if (this.done || this.flight) return;
-    if (code === 'KeyF' && !this.inside && this.held) {
-      this.choice = 1 - this.choice;
+    if (this.puzzle || code === 'KeyL' || code.startsWith('Digit')) return this.tool(code);
+    if (code === 'KeyU' && this.canUnlatch) return this.unlock(this.home);
+    if (code === 'KeyT' && this.team && !this.held && !this.inside) {
+      const choices = [-1, ...this.gifts.filter((g) => g.status !== 'delivered').map((g) => g.id)];
+      this.assist = choices[(choices.indexOf(this.assist) + 1) % choices.length];
+      this.choice = 0;
+      return;
+    }
+    if (code === 'KeyF' && !this.inside && this.goalHome) {
+      this.choice = (this.choice + 1) % (this.opened.has(this.goalHome.id) ? 3 : 2);
       this.events.push('route');
       return;
     }
     if (code === 'KeyE') {
-      const { kind, ready, home, inspect, method, locked } = this.task;
+      const { kind, ready, home, method, locked } = this.task;
       if (locked) {
         this.events.push('locked');
         return;
       }
-      if (kind === 'pick' && ready) this.choice = 0;
-      if (inspect) {
-        this.lastHome = inspect;
-        this.teleport(inspect);
-        return;
+      if (kind === 'pick' && ready) {
+        this.choice = 0;
+        this.assist = -1;
       }
       if (!ready) return;
       if (kind === 'enter') {
         this.lastHome = home;
-        if (method && method !== 'front') {
+        if (method && !['door', 'front'].includes(method)) {
           this.flight = flight(this.player, home, method);
           this.events.push(method);
         } else this.teleport(home);
@@ -266,11 +352,30 @@ export class CityDelivery extends Delivery {
         return;
       }
     }
+    if (code === 'KeyQ' && this.held) {
+      this.held.space = this.space;
+      this.held.thrower = this.actorId;
+    }
+    if (code === 'KeyE' && this.task.kind === 'deliver' && this.task.ready) this.held.space = this.space;
+    if (code === 'KeyR' && this.team && !this.inside) {
+      for (const gift of this.gifts)
+        if (gift.status === 'free' && gift.inside) {
+          Object.assign(gift, position(mission.gifts[gift.id]), {
+            inside: false,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            space: null,
+            thrower: null,
+          });
+        }
+    }
     super.action(code);
     if (code === 'KeyR' && this.inside) {
       Object.assign(this.player, position(this.room.spawn));
       for (const g of this.gifts)
-        if (g.inside && g.status === 'free') Object.assign(g, position(this.room.spawn));
+        if (this.sees(g) && g.status === 'free') Object.assign(g, position(this.room.spawn));
     }
   }
 }
