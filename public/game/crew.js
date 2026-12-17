@@ -471,8 +471,20 @@ export function makeActor(type) {
       shoulder.rotation.x = (side * 0.68 * swing - 0.073) * (1 - reach) - 1.12 * reach;
       elbow.rotation.x = -0.26 - 0.19 * stride - 0.275 * reach;
       elbow.rotation.z = -side * 0.159 * reach;
+      if (state.roof === 'stuck') {
+        shoulder.rotation.z = side * (2.36 + 0.44 * Math.sin(t * 14 + side));
+        elbow.rotation.x = -0.63;
+        torso.rotation.z = 0.118 * Math.sin(t * 13);
+        head.rotation.x = -0.29;
+      } else if (state.roof === 'helper' || state.push) {
+        shoulder.rotation.x = -1.4;
+        shoulder.rotation.z = 0.11 * side;
+        elbow.rotation.x = -0.34 + 0.29 * Math.cos(t * 11);
+        torso.rotation.x = state.push ? 0.23 : -0.32 + 0.12 * Math.cos(t * 11);
+      }
     }
     for (const { hip, knee, side } of legs) {
+      hip.visible = state.roof !== 'stuck';
       const walk = sliding ? 0 : side * swing;
       const bend = Math.max(0, -side * Math.cos(phase)) * stride;
       hip.rotation.x =
@@ -480,6 +492,14 @@ export function makeActor(type) {
       knee.rotation.x = 0.78 * bend + 1.23 * squat + 0.75 * jump + 4 * bounce;
       hip.rotation.z = side * (0.043 + (sliding ? 0.23 : 0));
       hip.position.y = 0.697 - bob * 0.65 + 0.18 * squat * 0.48 + bounce * 0.68;
+    }
+    if (state.disguise) {
+      torso.rotation.set(0, 0, 0);
+      head.rotation.set(0, 0, 0);
+      for (const { shoulder, elbow, side } of arms) {
+        shoulder.rotation.set(0, 0, side * 1.866);
+        elbow.rotation.set(0, 0, 0);
+      }
     }
     grip.position.y = 1.12 + bob - 0.023 * speed;
     grip.position.z = 0.733 + 0.06 * squat;

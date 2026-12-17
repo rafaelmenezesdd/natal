@@ -19,6 +19,7 @@ import {
   red,
   batch,
 } from './shapes.js';
+import { nursery } from './house.js';
 import { cellarScene } from './cellar.js';
 import { lighting, inside } from './world.js';
 import { roomPlan, lift, lobbyExit } from './dispatch.js';
@@ -27,6 +28,7 @@ import { signBook } from './architecture.js';
 
 export function cityRoom(variant, style) {
   const plan = roomPlan(variant);
+  if (variant === 'bedroom') return nursery(plan, style, lighting);
   if (variant === 'cellar') return cellarScene(plan);
   if (variant !== 'lobby') return inside(style, variant, plan);
   const scene = new T.Scene();

@@ -1,3 +1,6 @@
+import { online } from './online.js';
+import { nightHud, routeName, messages, powers } from './night-ui.js';
+import { localPoint, chimneyHeight, assignEntries } from './entries.js';
 import { entrances } from './entries.js';
 import { citySettings, address } from './city.js';
 import { cityScene } from './streets.js';
@@ -55,7 +58,17 @@ const prints = Array.from({ length: 34 }, () =>
 );
 prints.forEach((p) => (p.visible = false));
 let foot = 0;
-let selected = 0;
+let selected = 0,
+  team;
+const bot = city ? makeActor(1) : null;
+function message(value) {
+  $('toast').textContent = value;
+  toastUntil = clock + 2.35;
+}
+function control(key) {
+  if (team?.active) team.key(key);
+  else game.action(key);
+}
 let actor = crew[0];
 let state = 'menu',
   clock = 0,
@@ -99,6 +112,18 @@ function choose(n) {
   actor.model.position.set(0, 0.045, 4.45);
   actor.model.rotation.y = -0.29;
   $('name').textContent = text.names[selected];
+  showRole();
+}
+function showRole() {
+  const en = lang === 'en';
+  $('role').hidden = !city;
+  $('role').textContent = city
+    ? powers[selected][+en] +
+      ' · ' +
+      (en
+        ? ['Heavy lifter', 'Quiet footsteps', 'Fast rescue', 'Hide in place']
+        : ['Carga pesada', 'Passos leves', 'Resgate rápido', 'Esconde-se parado'])[selected]
+    : '';
 }
 
 function translate() {
@@ -112,10 +137,31 @@ function translate() {
           map: labels.map,
           keys: labels.keys,
           goal: labels.goal,
+          amount: lang === 'pt' ? 'Endereços por missão' : 'Addresses per mission',
+          woken: lang === 'pt' ? 'Flagrantes' : 'Times spotted',
           bindings: [...translations[lang].bindings, ['M • G', labels.locate], ['F', entryNames.change]],
         }
       : {}),
   };
+  showRole();
+  $('coop').hidden = !city;
+  $('coop').textContent = lang === 'pt' ? 'Jogar em equipe' : 'Online co-op';
+  if (city)
+    text.bindings.push(
+      [
+        'E',
+        lang === 'pt'
+          ? 'Segure para abrir. C suaviza, Shift força.'
+          : 'Hold to push. C gently, Shift forcefully.',
+      ],
+      ['L · U', lang === 'pt' ? 'Gazua • Destrancar por dentro' : 'Magic pick • Unlock from inside'],
+      [
+        'T · H',
+        lang === 'pt'
+          ? 'Ajudar na entrega • Habilidade ou resgate'
+          : 'Scout • Special ability or rescue',
+      ],
+    );
   $('quiet').textContent = labels.quiet;
   $('atlas-button').textContent = labels.atlas;
   $('random').textContent = labels.shuffle;
@@ -170,7 +216,17 @@ function setView(mode) {
 function start() {
   $('panel').close();
   game.count = Number($('amount').value);
+  if (city && !team?.active && game.teamRound) {
+    game.done = false;
+    game.round = 0;
+    game.teamRound = false;
+    assignEntries(outdoors.layout);
+  }
   game.reset();
+  if (city) {
+    game.actorId = selected;
+    game.teamRound = !!team?.active;
+  }
   failedAt = null;
   guide = false;
   setView('play');
@@ -208,7 +264,11 @@ function panel(mode) {
     );
     $('report').textContent = [
       title,
-      text.presents + '  ' + game.delivered + '/' + game.count,
+      (city ? (lang === 'pt' ? 'Endereços' : 'Addresses') : text.presents) +
+        '  ' +
+        game.delivered +
+        '/' +
+        game.count,
       text.time + '  ' + timeLabel(game.time),
       text.distance + '  ' + Math.round(game.walked) + ' m',
       text.woken + '  ' + game.awakened,
@@ -219,11 +279,22 @@ function panel(mode) {
   if (lost) {
     $('heading').textContent = labels.fail;
     $('resume').textContent = labels.retry;
-    const where = city ? address(game.home, game.unit, lang === 'en') : '';
+    const where = city
+      ? address(
+          game.loss ? outdoors.layout.homes[game.loss.id] : game.home,
+          game.loss?.unit ?? game.unit,
+          lang === 'en',
+        )
+      : '';
+    const child = (game.loss?.notice || game.notice) === 'child';
     $('report').textContent = [
-      labels.reason,
+      child ? (lang === 'pt' ? 'A criança viu a equipe!' : 'The child spotted you!') : labels.reason,
       where,
-      text.presents + ' ' + game.delivered + '/' + game.count,
+      (city ? (lang === 'pt' ? 'Endereços' : 'Addresses') : text.presents) +
+        ' ' +
+        game.delivered +
+        '/' +
+        game.count,
       '',
       labels.careful,
     ].join('\n');
@@ -231,6 +302,9 @@ function panel(mode) {
   $('panel').showModal();
 }
 function backToMenu() {
+  if (team?.active) team.disconnect();
+  $('sheet').close();
+  bot?.model.removeFromParent();
   $('panel').close();
   setView('menu');
   for (const item of parcels) item.removeFromParent();
@@ -241,8 +315,10 @@ function backToMenu() {
 }
 function resume() {
   $('panel').close();
-  if (state === 'done' || state === 'lost') start();
-  else if (state === 'pause') setView('play');
+  if (state === 'done' || state === 'lost') {
+    if (team?.active) team.retry();
+    else start();
+  } else if (state === 'pause') setView('play');
   else backToMenu();
 }
 $('panel').addEventListener('cancel', (event) => {
@@ -299,7 +375,8 @@ function sheet(kind) {
       const unit = 100 * floor + 1;
       b.textContent = unit;
       b.onclick = () => {
-        game.goTo(unit);
+        if (team?.active) team.send({ t: 'unit', unit });
+        else game.goTo(unit);
         closeSheet();
       };
       $('floors').append(b);
@@ -308,16 +385,15 @@ function sheet(kind) {
   $('sheet').showModal();
 }
 function accessText() {
-  const options = game.goalHome.routes.map((r) => entryNames[r.kind]);
-  return (
-    options[game.choice] +
-    '   ·   F ' +
-    (lang === 'pt' ? 'troca para ' : 'switch to ') +
-    options[1 - game.choice]
-  );
+  const h = game.goalHome;
+  const options = h.routes.map((r) => routeName(r, h, entryNames, lang === 'en'));
+  if (game.opened.has(h.id)) options.unshift(entryNames.door);
+  return options[game.choice] + '   ·   F / ' + options[(game.choice + 1) % options.length];
 }
 function changeRoute() {
-  if (!city || !game.held || game.inside || game.flight) return;
+  if (!city || !game.goalHome || game.inside || game.flight || game.roof || game.puzzle || game.push)
+    return;
+  if (team?.active) team.key('KeyF');
   game.action('KeyF');
   guide = true;
   if (state === 'atlas') {
@@ -356,7 +432,20 @@ $('sheet').oncancel = (e) => {
 $('return').onclick = closeSheet;
 $('atlas-button').onclick = () => sheet('atlas');
 function press(code) {
-  if (game.failed && state === 'play') return;
+  if (game.done && state === 'play') return;
+  if (state === 'play' && game.puzzle) {
+    if (code === 'Escape' || code.startsWith('Digit')) control(code);
+    return;
+  }
+  if (state === 'play' && code === 'Escape' && game.push) {
+    control(code);
+    return;
+  }
+  if (state === 'play' && game.roof && code !== 'Escape') {
+    keys.add(code);
+    if (code === 'KeyH') control(code);
+    return;
+  }
   if (city && code === 'KeyF' && (state === 'atlas' || state === 'play')) return changeRoute();
   if (game.flight && code !== 'Escape') return;
   if (city && code === 'KeyM' && state === 'atlas') return closeSheet();
@@ -365,7 +454,8 @@ function press(code) {
   if (city && code === 'KeyM' && state === 'play' && !game.inside) return sheet('atlas');
   if (state === 'play') {
     keys.add(code);
-    game.action(code);
+    if (['KeyL', 'KeyU', 'KeyH', 'KeyT', 'KeyB', 'KeyR', 'KeyE', 'KeyQ', 'Space'].includes(code))
+      control(code);
     if (code === 'Escape') panel('pause');
   } else if (state === 'menu') {
     if (code === 'ArrowLeft') choose(selected - 1);
@@ -378,14 +468,19 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (!e.repeat) $('stats').hidden = !$('stats').hidden;
   }
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('panel').open) return;
+  if ($('party').open || e.repeat || e.ctrlKey || e.metaKey || e.altKey || $('panel').open) return;
   if (e.code === 'Enter' && ['BUTTON', 'A'].includes(document.activeElement.tagName)) return;
   if ((e.code === 'Space' || e.code === 'Escape') && state === 'play') e.preventDefault();
   press(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => {
-  if (state === 'play' && !game.done) panel('pause');
+  if (state === 'play' && !game.done) {
+    if (team?.active) {
+      keys.clear();
+      inputX = inputZ = 0;
+    } else panel('pause');
+  }
 });
 canvas.onpointerdown = (e) => {
   dragging = [e.clientX, e.clientY];
@@ -436,13 +531,22 @@ function input(dt) {
     z: (z * Math.cos(a) - x * Math.sin(a)) / norm,
     run: keys.has('ShiftLeft') || keys.has('ShiftRight'),
     crouch: keys.has('KeyC'),
+    push: keys.has('KeyE'),
   };
 }
 
 function followCamera(dt, cut = false) {
   const p = game.player;
   const narrow = camera.aspect < 1;
-  if (game.flight) {
+  if (game.roof) {
+    const h = game.roofHome,
+      a = h.angle - 0.4;
+    const [x, z] = localPoint(h, -0.291 * h.facade + 0.31, -1.07);
+    const f = game.roof.pop ? Math.min(1, game.roof.pop / 1.6) : 0;
+    const d = (narrow ? 7.1 : 5.48) + f * 4;
+    target.set(x + (p.x - x) * f, p.y + 1.27, z + (p.z - z) * f);
+    destination.set(target.x + Math.sin(a) * d, target.y + 2.22 + f * 2.43, target.z + Math.cos(a) * d);
+  } else if (game.flight) {
     const { h, kind } = game.flight;
     const chimney = kind === 'chimney',
       high = chimney ? Math.max(4.2, p.y + 3.68) : 3.79;
@@ -496,6 +600,32 @@ function syncParcels() {
     const obj = parcels[g.id];
     if (
       city &&
+      g.status === 'held' &&
+      ((g === game.held && game.roof) || game.peers?.some((p) => p.held === g.id && p.roof))
+    ) {
+      obj.removeFromParent();
+      return;
+    }
+    if (
+      city &&
+      ((g.status === 'free' && !game.sees(g)) || (g.status === 'delivered' && !game.bedroom))
+    ) {
+      obj.removeFromParent();
+      return;
+    }
+    if (city && g.status === 'held' && g !== game.held) {
+      const who = game.peers?.find((p) => p.held === g.id && p.space === game.space);
+      if (!who) {
+        obj.removeFromParent();
+        return;
+      }
+      crew[who.id].grip.add(obj);
+      obj.position.set(0, 0, 0);
+      obj.scale.setScalar(g.id === 1 ? 1.23 : 1);
+      return;
+    }
+    if (
+      city &&
       g.status === 'delivered' &&
       (!game.home ||
         game.home.id !== game.destinations[g.id].id ||
@@ -525,15 +655,38 @@ function syncParcels() {
 }
 function notify(event) {
   effect(event, game.inside);
+  if (messages[event]) message(messages[event][Number(lang === 'en')]);
+  if (event === 'investigate' || event === 'child') {
+    $('toast').textContent = '';
+    const content =
+      event === 'child'
+        ? lang === 'pt'
+          ? 'É o Papai Noel?'
+          : 'Is that Santa?'
+        : lang === 'pt'
+          ? 'Tem alguém aí?'
+          : 'Who is there?';
+    if (sound && window.speechSynthesis) {
+      const line = new SpeechSynthesisUtterance(content);
+      line.lang = lang === 'pt' ? 'pt-BR' : 'en-US';
+      line.pitch = event === 'child' ? 1.5 : 0.92;
+      line.rate = 0.92;
+      line.volume = 0.74;
+      window.speechSynthesis.speak(line);
+    }
+  }
   if (event === 'lift') return sheet('elevator');
   if (event === 'locked' || event === 'route') {
     guide = true;
     $('toast').textContent =
-      event === 'locked' ? entryNames.locked : entryNames.route + ' · ' + entryNames[game.entry.kind];
+      event === 'locked' ? entryNames.locked : entryNames.route + ' · ' + entryNames[game.entry?.kind];
     toastUntil = clock + 1.45;
   }
   if (['chimney', 'cellar', 'window', 'back'].includes(event)) followCamera(0, true);
-  if (event === 'awake') failedAt = clock;
+  if (event === 'awake') {
+    failedAt = clock;
+    if (city) message(lang === 'pt' ? 'A equipe foi vista!' : 'Team spotted!');
+  }
   if (event === 'complete') return panel('done');
   if (event === 'step' && !game.inside) {
     const p = game.player;
@@ -555,21 +708,24 @@ function notify(event) {
     ['awake', 'warning', 'wrong', 'slide', 'train', 'delivered', 'heavy', 'reset'].includes(event) &&
     (!game.failed || event === 'awake')
   ) {
-    $('toast').textContent = text[event] || labels[event];
+    if (!city || event !== 'awake') $('toast').textContent = text[event] || labels[event];
     toastUntil = clock + 1.9;
   }
 }
 function hud() {
   const { kind, goal, ready, number, home, inspect, method, locked } = game.task;
   const en = lang === 'en';
-  $('counter').textContent = text.presents + '  ' + game.delivered + ' / ' + game.count;
+  const drops = city ? game.delivered + game.gifts.filter((g) => g.treeDone).length : game.delivered;
+  $('counter').textContent = text.presents + '  ' + drops + ' / ' + (city ? game.count * 2 : game.count);
+  document.querySelector('.mission').classList.toggle('compact-room', !!game.bedroom);
   $('clock').textContent = timeLabel(game.time);
   let objective = text.objectives[kind] || '';
   let action = text.actions[kind] || '';
   if (city) {
-    $('atlas-button').hidden = state !== 'play' || game.inside || !!game.flight;
+    $('atlas-button').hidden =
+      state !== 'play' || game.inside || !!game.flight || !!game.roof || !!game.puzzle;
     const target = game.goalHome;
-    $('entry').hidden = game.inside || !target || !!game.flight;
+    $('entry').hidden = game.inside || !target || !!game.flight || !!game.roof;
     if (!game.inside) {
       if (target) {
         objective = labels.to + address(target, target.unit, en);
@@ -600,7 +756,11 @@ function hud() {
     $('here').textContent =
       (en ? 'Here' : 'Local') +
       ' · ' +
-      (game.flight ? address(game.home || game.goalHome) : atlas.location(game, en)) +
+      (game.flight
+        ? address(game.flight.h)
+        : game.roof
+          ? address(game.roofHome)
+          : atlas.location(game, en)) +
       (game.lobby ? ' · ' + labels.lobby : game.cellar ? ' · ' + entryNames.cellar : '');
     $('quiet').textContent = game.cellar ? entryNames.quiet : labels.quiet;
     atlas.radar(game, orbit, guide);
@@ -629,10 +789,16 @@ function hud() {
       ? 'WASD move　 •　 C crouch　 •　 E interact　 •　 Esc pause'
       : 'WASD mover　 •　 C agachar　 •　 E interagir　 •　 Esc pausa'
     : text.keys;
+  if (city) nightHud(game, en);
   if (clock > toastUntil) $('toast').textContent = '';
   const marker = $('marker');
   marker.hidden =
-    ready || !!game.flight || game.failed || (city && !guide && !locked && kind === 'enter');
+    ready ||
+    !!game.flight ||
+    !!game.roof ||
+    !!game.puzzle ||
+    game.failed ||
+    (city && !guide && !locked && kind === 'enter');
   if (marker.hidden) return;
   const d = Math.hypot(game.player.x - goal.x, game.player.z - goal.z);
   anchor.set(goal.x, kind === 'enter' ? (city ? 1.76 : 3.52) : kind === 'pick' ? 1.47 : 2.38, goal.z);
@@ -654,9 +820,49 @@ function hud() {
   marker.style.top = T.MathUtils.clamp(50 - anchor.y * 50, minY, 80) + '%';
   marker.lastElementChild.textContent = Math.ceil(d) + ' m';
 }
+function peers(dt) {
+  const friends = game.peers || [];
+  const here = game.world.scene;
+  for (let i = 0; i < crew.length; i++) {
+    if (i === selected) continue;
+    const remote = crew[i],
+      p = friends.find((p) => p.id === i && p.space === game.space);
+    if (!p) {
+      remote.model.removeFromParent();
+      continue;
+    }
+    const v = p.player;
+    if (remote.model.parent !== here) {
+      here.add(remote.model);
+      remote.model.position.set(v.x, v.y + 0.04, v.z);
+    }
+    remote.model.position.lerp(anchor.set(v.x, v.y + 0.04, v.z), 1 - Math.exp(-21 * dt));
+    remote.model.rotation.y = v.yaw;
+    remote.animate(clock, dt, {
+      velocity: v.speed || 0,
+      grounded: v.grounded,
+      vy: v.vy,
+      turn: v.turn || 0,
+      wave: p.wave > 0,
+      disguise: p.id === 3 && p.skill > 0,
+      crouch: p.crouch,
+      carrying: p.held !== null,
+      roof: p.roof?.pop ? null : p.roof?.kind,
+    });
+  }
+  const h = game.roofHome;
+  if (h && game.rescue.bot) {
+    const [x, z] = localPoint(h, -0.291 * h.facade + 1.12, -1.07);
+    if (!bot.model.parent) here.add(bot.model);
+    bot.model.position.set(x, chimneyHeight(h) - 0.42 + Math.max(0, 2.45 - game.roof.t) * 1.73, z);
+    bot.model.rotation.y = h.angle - Math.PI / 2;
+    bot.animate(clock, dt, { velocity: 0, grounded: true, vy: 0, turn: 0, roof: 'helper' });
+  } else bot.model.removeFromParent();
+}
+
 function playFrame(dt) {
   const movement = input(dt);
-  let left = dt;
+  let left = team?.active ? 0 : dt;
   while (left > 0.00001) {
     const step = Math.min(left, 1 / 60);
     game.tick(step, movement);
@@ -671,7 +877,7 @@ function playFrame(dt) {
   const p = game.player;
   actor.model.position.set(p.x, p.y + 0.043, p.z);
   shadow.position.set(p.x, 0.051, p.z);
-  shadow.visible = !game.flight;
+  shadow.visible = !game.flight && !game.roof;
   actor.model.rotation.y = p.yaw;
   actor.animate(clock, dt, {
     velocity: p.speed || 0,
@@ -680,9 +886,16 @@ function playFrame(dt) {
     carrying: !!game.held,
     crouch: game.crouch,
     wave: game.wave > 0,
+    disguise: game.disguised,
     turn: T.MathUtils.clamp(p.turn || 0, -1, 1),
     sliding: p.sliding,
+    roof: game.roof?.pop ? null : game.roof?.kind,
+    push: !!game.push,
   });
+  if (city) {
+    peers(dt);
+    if (game.disguised) actor.model.rotation.y = 0;
+  }
   syncParcels();
   followCamera(dt);
   hud();
@@ -732,6 +945,30 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+if (city)
+  team = online(game, config, {
+    actor: () => selected,
+    controls: () => (state === 'play' && !game.done ? input(0) : { x: 0, z: 0 }),
+    start(id) {
+      $('sheet').close();
+      choose(id);
+      start();
+    },
+    end() {
+      if (!['play', 'lost', 'done'].includes(state)) {
+        $('sheet').close();
+        $('panel').close();
+        setView('play');
+      }
+    },
+    cleanup() {
+      crew.forEach((c, i) => {
+        if (i !== selected) c.model.removeFromParent();
+      });
+    },
+    leave: backToMenu,
+    message,
+  });
 translate();
 choose(0);
 setView('menu');

@@ -198,11 +198,18 @@ function balcony(root, x, y, z, width, trim) {
     box(root, iron, x + width * (i / 8 - 0.5), y + 0.52, z + 0.966, 0.05, 0.85, 0.06);
 }
 
-function entry(root, h, sign, z, trim) {
+function entry(root, h, sign, z, trim, moving) {
   const color = h.tall ? 0x183945 : h.style % 2 ? 0x155346 : 0xa82027;
   const w = h.tall ? 2.45 : 1.873;
   box(root, trim, 0, 1.56, z, w + 0.374, 3.12, 0.347);
   box(root, iron, 0, 1.511, z + 0.191, w + 0.12, 2.984, 0.19);
+  const frame = root;
+  if (moving) {
+    const hinge = group(moving, -w / 2, 0, z + 0.3);
+    moving.userData.hinge = hinge;
+    root = group(hinge, w / 2, 0, -z - 0.3);
+    box(frame, lit[1], 0, 1.44, z + 0.265, w - 0.09, 2.76, 0.05);
+  }
   box(root, color, 0, 1.49, z + 0.302, w, 2.916, 0.099);
   for (const s of sides) {
     box(root, h.tall ? lit[4] : 0x611923, s * w * 0.235, 1.84, z + 0.372, w * 0.39, 1.42, 0.071);
@@ -226,6 +233,7 @@ function entry(root, h, sign, z, trim) {
       );
     oval(root, gold, 0.672, 1.091, z + 0.487, 0.105, 0.105, 0.101, 8);
   }
+  root = frame;
   for (let i = 0; i < 2; i++)
     box(
       root,
@@ -270,7 +278,7 @@ function entry(root, h, sign, z, trim) {
   }
 }
 
-export function facade(parent, h, sign) {
+export function facade(parent, h, sign, moving) {
   const rng = randomSource(h.id * 61337 + h.style * 19);
   const base = group(parent, h.x, 0, h.z);
   base.rotation.y = h.angle;
@@ -293,7 +301,7 @@ export function facade(parent, h, sign) {
   if (!h.tall)
     for (let i = 1; i < top / 0.41; i++)
       box(base, h.type === 2 ? 0x5c3425 : wall, 0, 0.41 * i, z + 0.002, w - 0.31, 0.032, 0.052);
-  entry(base, h, sign, z, trim);
+  entry(base, h, sign, z, trim, moving);
   const rear = group(base, 0, 0, -z);
   rear.rotation.y = PI;
   box(rear, trim, 0, 1.566, 0.046, 2.022, 3.16, 0.192);
@@ -375,8 +383,6 @@ export function facade(parent, h, sign) {
     oval(base, lit[3], 0, top + 1.135, z + 0.134, 0.558, 0.56, 0.143, 14);
     box(base, iron, 0, top + 1.135, z + 0.267, 0.087, 1.169, 0.067);
     box(base, iron, 0, top + 1.135, z + 0.267, 1.169, 0.087, 0.067);
-    box(base, timber, -w * 0.291, top + 2.044, -1.07, 0.874, 3.143, 0.934);
-    box(base, frosting, -w * 0.291, top + 3.662, -1.07, 1.111, 0.224, 1.126);
   } else if (h.type === 1 || h.type === 3) {
     box(base, roof, 0, top + 0.73, 0, w, 1.47, d);
     box(base, frosting, 0, top + 1.591, 0, w + 0.39, 0.22, d + 0.33);
@@ -410,12 +416,26 @@ export function facade(parent, h, sign) {
       oval(base, berry, 0.5, top + 4.713, 0, 0.136, 0.136, 0.136, 7);
     }
   }
-  if (h.type === 1) {
-    box(base, 0x81372b, -w * 0.291, 9.472, -1.07, 1.138, 2.214, 1.207);
-    box(base, frosting, -w * 0.291, 10.53, -1.07, 1.383, 0.248, 1.477);
+  if (!h.tall) {
+    const size = h.narrow ? 0.86 : 1.64,
+      H = h.type === 1 ? 10.656 : 7.803;
+    const stack = group(base, -w * 0.291, H, -1.07);
+    box(stack, 0x954436, 0, -1.628, 0, size + 0.24, 3.1, size + 0.24);
+    for (let i = 0; i < 6; i++)
+      box(stack, 0x753229, 0, -0.32 - i * 0.47, 0, size + 0.261, 0.042, size + 0.261);
+    box(stack, 0x251b27, 0, -0.085, 0, size + 0.08, 0.127, size + 0.08);
+    for (const side of sides) {
+      box(stack, frosting, side * (size / 2 + 0.116), 0, 0, 0.232, 0.259, size + 0.46);
+      box(stack, frosting, 0, 0, side * (size / 2 + 0.116), size, 0.259, 0.232);
+    }
+    if (h.narrow) {
+      box(stack, timber, 1.19, -0.622, 0, 1.44, 0.242, 1.36);
+      box(stack, frosting, 1.19, -0.484, 0, 1.44, 0.086, 1.36);
+      for (const s of [-1, 1])
+        box(stack, timber, 1.18, -1.192, s * 0.446, 1.629, 0.16, 0.178).rotation.z = 0.725;
+    }
+    box(stack, h.narrow ? berry : green, 0, -0.267, (size + 0.274) / 2, 0.423, 0.162, 0.036);
   }
-  if (!h.tall)
-    box(base, 0x241923, -w * 0.291, h.type === 1 ? 10.671 : 7.927, -1.07, 0.806, 0.069, 0.791);
   const y = h.tall ? 3.964 : 3.985;
   for (let i = -9; i <= 9; i++) {
     const x = (i * w) / 19;

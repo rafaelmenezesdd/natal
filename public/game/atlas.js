@@ -108,6 +108,24 @@ export function cityAtlas(layout, radar) {
       ctx.lineWidth = 0.47;
       ctx.stroke();
     }
+    for (const member of game.peers || []) {
+      if (member.space !== 'street') continue;
+      ctx.beginPath();
+      ctx.arc(member.player.x, member.player.z, 1.64, 0, Math.PI * 2);
+      ctx.fillStyle = '#46fdc6';
+      ctx.fill();
+      ctx.strokeStyle = '#143948';
+      ctx.lineWidth = 0.51;
+      ctx.stroke();
+    }
+    if (game.roofAlarm) {
+      const [x, z] = game.rescueHouse.door;
+      ctx.beginPath();
+      ctx.arc(x, z, 3.2, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ff4745';
+      ctx.lineWidth = 1.28;
+      ctx.stroke();
+    }
     ctx.translate(p.x, p.z);
     ctx.rotate(Math.PI - p.yaw);
     const n = full ? 1 : 1.22;

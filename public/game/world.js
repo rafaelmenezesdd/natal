@@ -26,6 +26,7 @@ import {
   batch,
   radialTexture,
 } from './shapes.js';
+import { decorate } from './house.js';
 import { fir, lantern, house, sleigh, parcel } from './props.js';
 import { mission, randomSource, village, grounds, livingRoom } from './map.js';
 
@@ -405,11 +406,13 @@ export function inside(style = 0, variant = 0, plan = livingRoom()) {
     for (let i = 0; i < 4; i++)
       oval(window, accent, s * (1.86 + 0.128 * i), -0.031, 0.286, 0.15, 1.966, 0.146);
   }
-  box(room, wood, 2.6, 1.689, -4.669, 2.32, 3.56, 0.25, 0.115);
-  box(room, red, 2.6, 1.628, -4.513, 2.036, 3.31, 0.212, 0.103);
-  oval(room, gold, 1.863, 1.377, -4.316, 0.106);
-  ring(room, pine, 2.6, 2.3, -4.32, 0.468, 0.109);
-  star(room, gold, 2.6, 2.3, -4.304, 0.213);
+  if (!plan.spawn) {
+    box(room, wood, 2.6, 1.689, -4.669, 2.32, 3.56, 0.25, 0.115);
+    box(room, red, 2.6, 1.628, -4.513, 2.036, 3.31, 0.212, 0.103);
+    oval(room, gold, 1.863, 1.377, -4.316, 0.106);
+    ring(room, pine, 2.6, 2.3, -4.32, 0.468, 0.109);
+    star(room, gold, 2.6, 2.3, -4.304, 0.213);
+  }
   for (let j = 0; j < 5; j++) {
     const middle = -4.77 + 2.378 * j;
     pipe(
@@ -514,7 +517,7 @@ export function inside(style = 0, variant = 0, plan = livingRoom()) {
     oval(head, dark, -0.017 + s * 0.122, 0.046, 0.315, 0.048, 0.015, 0.024),
   );
   oval(head, dark, -0.012, -0.142, 0.313, 0.045, 0.027, 0.02);
-  oval(sofa, 0x30638b, -0.337, 0.798, 0.037, 1.139, 0.593, 0.589);
+  if (!plan.spawn) oval(sofa, 0x30638b, -0.337, 0.798, 0.037, 1.139, 0.593, 0.589);
   for (let i = 0; i < 4; i++) {
     box(
       room,
@@ -530,6 +533,7 @@ export function inside(style = 0, variant = 0, plan = livingRoom()) {
     for (const j of [-0.11, 0.11]) oval(room, dark, -0.475 + i * 0.426 + j, 0.091, 1.622, 0.086);
   }
   batch(room);
+  if (plan.spawn) return { scene, ...plan, update: decorate(scene, style) };
   sofa.add(head);
   const sleeping = reaction('Zzz', '#133a50'),
     stirring = reaction('?', '#aa620e'),

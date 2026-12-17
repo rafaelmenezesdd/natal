@@ -252,10 +252,16 @@ export function cityScene(config, overview = false) {
   }
   sleigh(square, ...mission.sleigh);
   put(scene, new T.PointLight(0xffaa4c, 16, 8), -5, 2, 2.56);
+  const moving = new Map();
+  for (const h of layout.destinations.filter((h) => !h.tall)) {
+    const mount = group(scene, h.x, 0, h.z);
+    mount.rotation.y = h.angle;
+    moving.set(h.id, mount);
+  }
   const zones = layout.plots.map((plot) => {
     const root = group(scene);
     for (const h of layout.homes)
-      if (h.district === layout.plots.indexOf(plot)) facade(root, h, signs.sign);
+      if (h.district === layout.plots.indexOf(plot)) facade(root, h, signs.sign, moving.get(h.id));
     return { root, plot };
   });
   signs.finish(scene);
@@ -269,7 +275,7 @@ export function cityScene(config, overview = false) {
     spot.material.blending = T.AdditiveBlending;
     return spot;
   });
-  const portals = [0, 1].map(() => {
+  const portals = [0, 1, 2].map(() => {
     const root = group(scene);
     const rim = ring(root, lamp, 0, 0.251, 0, 0.832, 0.044);
     rim.rotation.x = PI / 2;
@@ -283,9 +289,12 @@ export function cityScene(config, overview = false) {
     ...cityGrounds(layout),
     update(dt, t, alert, p, camera, noise, game) {
       for (const [i, { root, rim, symbol, glow }] of portals.entries()) {
-        const stop = game?.goalHome;
+        const stop =
+          game?.goalHome ||
+          (p && !game?.held ? game?.stops?.find((h) => Math.hypot(h.x - p.x, h.z - p.z) < 11) : null);
         const entry = stop?.routes[i];
-        root.visible = !!p && !!entry && !game.flight && Math.hypot(p.x - stop.x, p.z - stop.z) < 13.5;
+        root.visible =
+          !!p && !!entry && !game.roof && !game.flight && Math.hypot(p.x - stop.x, p.z - stop.z) < 13.5;
         if (!root.visible) continue;
         root.position.set(entry.point[0], 0, entry.point[1]);
         symbol.position.y = 1.232 + Math.sin(t * 3) * 0.185;
@@ -297,7 +306,13 @@ export function cityScene(config, overview = false) {
       // line passes through it, including a porch overhanging the sidewalk.
       for (const h of layout.homes) {
         let hide = false;
-        if (p && game?.flight?.h.id !== h.id && Math.abs(p.x - h.x) < 17 && Math.abs(p.z - h.z) < 17) {
+        if (
+          p &&
+          game?.roof?.id !== h.id &&
+          game?.flight?.h.id !== h.id &&
+          Math.abs(p.x - h.x) < 17 &&
+          Math.abs(p.z - h.z) < 17
+        ) {
           for (let f = 0.13; f <= 1.001; f += 0.087) {
             const dx = p.x + (camera.position.x - p.x) * f - h.x;
             const dz = p.z + (camera.position.z - p.z) * f - h.z;
@@ -314,6 +329,14 @@ export function cityScene(config, overview = false) {
           }
         }
         zones[h.district].occlude(h.id, hide);
+        const mount = moving.get(h.id);
+        if (mount) {
+          mount.visible = !hide && Math.hypot(h.x - (p?.x || 0), h.z - (p?.z || 0)) < 80;
+          const swing = game?.push?.id === h.id && game.push.method === 'door' ? game.push.amount : 0;
+          const ajar = game?.opened?.has(h.id) ? 0.13 : 0;
+          const rot = mount.userData.hinge.rotation;
+          rot.y = T.MathUtils.damp(rot.y, -1.46 * Math.max(swing, ajar), 18, dt);
+        }
       }
       const x = p?.x || 0,
         z = p?.z || 0;

@@ -1,6 +1,6 @@
 # Christmas Delivery Chaos
 
-Jogo 3D de entregas de Natal em terceira pessoa. Nesta versão solo para computador, escolha Papai Noel, Duende, Rena ou Boneco de Neve. Procure o endereço de cada presente e deixe os pacotes perto das árvores sem acordar os moradores.
+Jogo 3D de entregas de Natal em terceira pessoa. Jogue sozinho ou em equipe com até quatro pessoas. Cada caixa contém dois presentes. Encontre o endereço, deixe um na árvore e outro aos pés da cama da criança. Fuja do olhar dos moradores.
 
 [Jogar na cidade](https://natal-rafael.onrender.com/) · [Editor da cidade](https://natal-rafael.onrender.com/editor.html) · [Vila original](https://natal-rafael.onrender.com/?mode=village) · [Artes conceituais](https://natal-rafael.onrender.com/arte.html)
 
@@ -8,13 +8,36 @@ Jogo 3D de entregas de Natal em terceira pessoa. Nesta versão solo para computa
 
 ## Primeira partida
 
-1. Em **Jogar**, pegue o pacote com a estrela usando **E**. Para uma partida mais curta, escolha um presente em **Controles** antes de começar.
+1. Em **Jogar**, pegue o pacote com a estrela usando **E**. Para uma partida mais curta, escolha um endereço em **Controles** antes de começar.
 2. Confira a rua, o número e, se houver, o apartamento. **M** abre a planta, com a rua de destino destacada. A seta branca mostra sua posição. A projeção junto ao número indica o lado da porta. Compare as placas e fachadas. **G** mostra uma rota de ajuda.
-3. A etiqueta oferece dois acessos. **F** alterna a rota sugerida e **E** usa a entrada próxima. Ao chegar ao prédio, procure o elevador e selecione o apartamento correto. Dá para visitar outros imóveis e apartamentos, mas a entrega só conta no endereço da etiqueta.
-4. Aproxime-se da árvore e aperte **E**. Use a porta vermelha para sair. Se estiver num apartamento, desça ao saguão e saia para a rua.
+3. A etiqueta oferece dois ou três acessos. **F** alterna a rota sugerida e **E** usa a entrada próxima. Ao chegar ao prédio, procure o elevador e selecione o apartamento correto. Dá para visitar outros imóveis e apartamentos, mas a entrega só conta no endereço da etiqueta.
+4. Aproxime-se da árvore e aperte **E**. Segure **E** na porta azul para entrar no quarto. Deixe o segundo presente na estrela perto da cama com **E**. Use as portas vermelhas para sair. Se estiver num apartamento, desça ao saguão e saia para a rua.
 5. Volte à praça para buscar os outros presentes. Depois da última entrega, use **E** ao lado do trenó. **Nova missão** mantém a cidade e redistribui as entradas. Para mudar a cidade inteira, selecione **Nova cidade** no menu.
 
 ![Ponto de partida na praça](docs/screens/cidade.jpg)
+
+## Cooperação e habilidades
+
+Em **Jogar em equipe**, crie uma sala. Clique em **Copiar link** durante a partida para convidar outra pessoa. Também dá para digitar o código no menu. A primeira conexão pode demorar enquanto o servidor gratuito inicia. Escolha o personagem antes de entrar por código. Se ele estiver ocupado, a sala selecionará outro.
+
+As caixas, as entregas, as trancas e o ruído de cada residência são compartilhados. Se alguém for visto, a equipe perde. Uma pessoa pode reiniciar a rodada para todos. A pausa individual não para o servidor. Se o último participante sair ou o serviço reiniciar, a sala se encerra.
+
+Use **T** sem pacote para alternar entre os endereços pendentes. Entre por um acesso alternativo e aperte **U** junto à porta vermelha da sala. A tranca fica liberada para toda a equipe até o fim da rodada. Outra opção é usar **L** na porta da frente e repetir os três símbolos com as teclas numéricas de 1 a 3. A gazua mágica recarrega perto do trenó.
+
+![Desafio da gazua mágica](docs/screens/gazua.jpg)
+
+| Personagem | Vantagem |
+| --- | --- |
+| Papai Noel | Mantém a velocidade com a caixa pesada. Use H dentro da residência para abafar os sons com uma canção de ninar por seis segundos. |
+| Duende | Faz menos ruído ao se agachar. H abre a tranca da frente sem gastar a gazua. |
+| Rena | H dá velocidade na rua. Puxa o Noel mais rápido no resgate. |
+| Boneco de Neve | H transforma o personagem em enfeite por até cinco segundos. Fique imóvel para manter o disfarce. |
+
+### Resgate no telhado
+
+Na cidade inicial, pegue o pacote da Rua da Neve, 17. Com o Noel, use **F** duas vezes para escolher a chaminé estreita, **G** para ver o caminho e **E** na estrela para tentar descer. O Noel entala e os outros passam. Para o resgate, o colega vai à porta da frente, pressiona **H** para subir e segura **E** para puxar. Usar Shift faz mais barulho. Em uma partida solo, **H** chama o duende de resgate. Essa ajuda também fica disponível após 12 segundos em equipe se ninguém estiver subindo. Na chaminé larga, o Noel consegue descer.
+
+![Duende puxando o Noel na chaminé](docs/screens/resgate.jpg)
 
 ## Acessos e barulho
 
@@ -22,7 +45,7 @@ A partida de três presentes distribui os quatro acessos especiais entre as duas
 
 | Acesso | Como jogar |
 | --- | --- |
-| Chaminé | Encontre a estrela em frente à casa e aperte E para subir ao telhado. Espere o barulho da aterrissagem baixar. |
+| Chaminé | Encontre a estrela do acesso indicado e aperte E para subir ao telhado. Espere o barulho da aterrissagem baixar. |
 | Janela | Vá até a janela marcada e use E para saltar pela abertura. A entrada faz barulho. |
 | Porta dos fundos | Contorne o quarteirão e procure a porta verde voltada para o beco. É uma opção silenciosa. |
 | Porão | Use o alçapão. Atravesse o depósito, evite o trem de brinquedo e suba a escada. O ruído acompanha a subida até a casa. |
@@ -31,9 +54,13 @@ A partida de três presentes distribui os quatro acessos especiais entre as duas
 ![Subida até a chaminé](docs/screens/chamine.jpg)
 ![Depósito e escada do porão](docs/screens/porao.jpg)
 
-O barulho de passos, quedas, pacotes arremessados e brinquedos se acumula. Segure **C** para andar agachado ou fique parado para diminuir o ruído. O aviso aparece a partir de 62%. Ao atingir 100%, o morador acorda e a missão inteira termina. **Tentar de novo** reinicia a mesma cidade, com os mesmos destinos e acessos. O saguão é seguro.
+O barulho de passos, quedas, pacotes arremessados e brinquedos se acumula. Segure **C** para andar agachado ou fique parado para diminuir o ruído. O aviso aparece a partir de 62%. Com 100%, o morador acende as luzes e sai para investigar. A criança também pode acordar se o ruído atingir esse nível no quarto. A fala tem legenda e usa a voz do navegador quando disponível. Use os móveis como cobertura e saia da área de visão antes que a barra vermelha encha. **Tentar de novo** reinicia a mesma cidade, com os mesmos destinos e acessos. O saguão é seguro.
 
-![Tela de falha por barulho](docs/screens/falha.jpg)
+![O morador procura os entregadores](docs/screens/vigia.jpg)
+
+![Entrega aos pés da cama](docs/screens/quarto.jpg)
+
+Segure **E** para empurrar uma porta. Solte para parar e volte a segurar para continuar. **C + E** abre devagar e quase sem ruído. **Shift + E** força a passagem. Para desistir, use Esc ou se afaste.
 
 | Controle | Ação |
 | --- | --- |
@@ -66,20 +93,30 @@ A pasta pública contém as dependências. Para testar localmente, sirva os arqu
 python3 -m http.server 8000 --directory public
 ```
 
+Para testar salas no mesmo computador, abra outro terminal e inicie o servidor com Node.js 24.
+
+```sh
+npm ci --prefix server --ignore-scripts
+node server/index.mjs
+```
+
+O site local usa a porta 8787 para WebSocket. O site público usa o serviço gratuito `natal-salas-rafael` no Render. Se as regras compartilhadas mudarem, publique os dois serviços a partir da mesma revisão de código.
+
 Para rodar os testes com Node.js 24, execute
 
 ```sh
 node --test tests/*.mjs
 ```
 
-Os testes cobrem a vila anterior, 250 configurações urbanas, acesso às portas, colisões, rotas alternativas, elevador, entrega no endereço correto, falha por barulho e reinício. As capturas deste documento são do navegador. A [galeria de conceitos](https://natal-rafael.onrender.com/arte.html) reúne as dez ilustrações de referência.
+Os testes cobrem a vila anterior, 250 configurações urbanas, acesso às portas, colisões, rotas alternativas, elevador, entrega no endereço correto, alerta e detecção visual, resgate no telhado, trancas, equipe e reinício. As capturas deste documento são do navegador. A [galeria de conceitos](https://natal-rafael.onrender.com/arte.html) reúne as dez ilustrações de referência.
 
 ### Organização
 
 - `public/game/city.js`, `route.js` e `entries.js` geram os lotes, calculam os caminhos e distribuem os acessos por semente e rodada.
-- `public/game/dispatch.js` e `simulation.js` controlam a missão, física, interações e ruído.
+- `public/game/dispatch.js`, `stealth.js` e `simulation.js` controlam a missão, a física, a percepção e as interações.
+- `server/index.mjs` recebe comandos via WebSocket. `server/room.mjs` executa a simulação da equipe em memória. `public/game/online.js` conecta o navegador e `house.js` desenha os moradores e os quartos.
 - `public/game/architecture.js`, `streets.js`, `lobby.js`, `cellar.js`, `world.js` e `props.js` criam os modelos e cenários.
 - `public/game/crew.js` cria e anima os quatro personagens. `main.js`, `atlas.js`, `sound.js` e `city-editor.js` ligam os controles, mapa, áudio e editor.
 - O Render publica `public` a partir de `main`. Three.js r171 está em `public/vendor` com licença MIT. Lilita One e Nunito estão em `public/fonts` com as respectivas licenças.
 
-O cooperativo online, trenó dirigível, movimentação livre sobre telhados, edição manual das ruas, campanhas em Paris e Nova York e replays estão planejados.
+O trenó dirigível, movimentação livre sobre telhados, edição manual das ruas, campanhas em Paris e Nova York e replays estão planejados.

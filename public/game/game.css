@@ -720,3 +720,283 @@ dialog .primary {
     font-size: 13px;
   }
 }
+#coop {
+  width: min(86%, 38vh);
+  border-radius: 38px;
+  min-height: 4.8vh;
+  font: clamp(16px, 2.7vh, 29px) Lilita;
+  background: #0b514b;
+  border: 1px solid #71d9ba;
+  box-shadow: 0 3px #052e35;
+  margin: 0.4vh auto 1.08vh;
+}
+#party-tip,
+#status {
+  font-size: 16px;
+  color: #ffd67e;
+}
+#party-close {
+  margin: 17px auto 0;
+}
+#code-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 23px auto 15px;
+}
+#code {
+  font: 19px Lilita;
+  width: 185px;
+  border: 1px solid #689b9c;
+  color: white;
+  border-radius: 24px;
+  padding: 10px 14px;
+  text-align: center;
+  background: #072634;
+  text-transform: uppercase;
+}
+#code::placeholder {
+  text-transform: none;
+  color: #c7e2dc;
+}
+#kit {
+  justify-content: flex-start;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#kit button,
+#scout,
+#invite,
+#bolt {
+  pointer-events: auto;
+  background: #184551;
+  border: 1px solid #87c8bb59;
+  border-radius: 12px;
+  font-size: 14px;
+  padding: 3px 8px;
+  margin-top: 6px;
+}
+#invite,
+#scout {
+  display: block;
+  color: #94ffe0;
+}
+#bolt,
+#kit .lit,
+#pattern .lit {
+  background: #ffcc68;
+  color: #102c3d;
+}
+#puzzle {
+  position: absolute;
+  left: 50%;
+  top: 51%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(#144a4c, #052133);
+  padding: 22px;
+  max-height: 93vh;
+  overflow: auto;
+  border: 2px solid #d9a554;
+  border-radius: 26px;
+  box-shadow: 0 14px 90px #00111bb8;
+  text-align: center;
+  pointer-events: auto;
+  width: min(375px, 94vw);
+}
+#puzzle h2 {
+  color: var(--gold);
+  margin-bottom: 7px;
+}
+#pattern,
+#emblems {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin: 15px 0;
+}
+#pattern b,
+#emblems button {
+  border-radius: 17px;
+  border: 1px solid #ffe3b96b;
+  background: #031925;
+  width: 72px;
+  height: 59px;
+  font: 34px/1.65 sans-serif;
+}
+#pattern b.next {
+  outline: 2px solid var(--gold);
+}
+#emblems button {
+  background: #206e69;
+  box-shadow: 0 4px #083339;
+  font: 15px Lilita;
+  flex-direction: column;
+  height: 72px;
+}
+#emblems span {
+  font: 30px sans-serif;
+  color: var(--gold);
+}
+#cancel-lock {
+  font-size: 14px;
+}
+#watch,
+#handle {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  border-radius: 20px;
+  font: clamp(17px, 2.5vh, 25px) Lilita;
+  max-width: 90vw;
+  width: max-content;
+  box-shadow: 0 4px 8px #08112445;
+  padding: 10px 18px;
+}
+#watch {
+  top: 11%;
+  background: #fff2cb;
+  color: #773828;
+}
+#handle {
+  bottom: 21%;
+  background: #092b39eb;
+  min-width: 230px;
+}
+#handle div {
+  margin-top: 6px;
+  background: #ffffff38;
+  border-radius: 10px;
+  overflow: hidden;
+}
+#handle i {
+  display: block;
+  background: #6cf5c2;
+  height: 9px;
+  transform-origin: left;
+}
+#handle.danger i {
+  background: #ff7557;
+}
+@media (max-width: 820px), (max-height: 570px) {
+  #kit button,
+  #invite,
+  #bolt,
+  #scout {
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+  #kit {
+    gap: 3px;
+  }
+  #watch {
+    top: 40%;
+    font-size: 14px;
+  }
+  #handle {
+    bottom: 29%;
+    font-size: 14px;
+  }
+  #toast {
+    top: 45%;
+    font-size: 14px;
+  }
+  #puzzle {
+    padding: 12px;
+  }
+  #hint {
+    font-size: 16px;
+    bottom: 17%;
+  }
+}
+#role {
+  color: #ffe0a8;
+  font-size: clamp(12px, 2vh, 17px);
+  margin: 1vh 0 0;
+}
+#kit button:disabled {
+  cursor: default;
+  color: #bcd4d4;
+  background: #103541;
+}
+#pattern b,
+#emblems span {
+  display: grid;
+  place-items: center;
+}
+#emblems span {
+  font-size: 0;
+  width: 36px;
+  height: 36px;
+}
+#pattern b::before,
+#emblems span::before {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 31px;
+  background: currentColor;
+}
+[data-shape='0']::before,
+[data-key='Digit1'] span::before {
+  clip-path: polygon(
+    50% 0,
+    62% 34%,
+    100% 38%,
+    70% 62%,
+    80% 100%,
+    50% 79%,
+    20% 100%,
+    30% 62%,
+    0 38%,
+    38% 34%
+  );
+}
+[data-shape='1']::before,
+[data-key='Digit2'] span::before {
+  clip-path: polygon(
+    50% 98%,
+    7% 50%,
+    1% 37%,
+    1% 21%,
+    9% 9%,
+    21% 5%,
+    34% 6%,
+    50% 20%,
+    66% 6%,
+    79% 5%,
+    91% 9%,
+    99% 21%,
+    99% 37%,
+    93% 50%
+  );
+}
+[data-shape='2']::before,
+[data-key='Digit3'] span::before {
+  clip-path: polygon(50% 0, 99% 50%, 50% 100%, 1% 50%);
+}
+@media (max-width: 1199px) and (min-height: 498px) {
+  .mission.compact-room {
+    top: auto;
+    bottom: 8%;
+    max-width: 33vw;
+    min-width: 210px;
+    padding: 8px 12px;
+  }
+  .compact-room #quiet,
+  .compact-room #here {
+    display: none;
+  }
+  .compact-room #objective {
+    font-size: 14px;
+  }
+}
+@media (max-height: 545px) {
+  #role {
+    display: none;
+  }
+  .subrow {
+    margin: 0 auto;
+  }
+}

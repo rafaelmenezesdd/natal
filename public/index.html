@@ -19,7 +19,9 @@
           <span id="name"></span>
           <button id="right" aria-label="Próximo">&#8250;</button>
         </div>
+        <p id="role" hidden></p>
         <button class="primary" id="start" data-text="start">Jogar</button>
+        <button id="coop" hidden></button>
         <div class="row">
           <button id="help" data-text="help">Controles</button>
           <a href="arte.html" id="art" data-text="art">Artes</a>
@@ -40,6 +42,12 @@
         <p id="objective"></p>
         <p id="here"></p>
         <button id="entry" hidden></button>
+        <button id="scout" data-key="KeyT" hidden></button>
+        <div id="kit" hidden>
+          <button id="power" data-key="KeyH"></button><button id="tool" data-key="KeyL"></button>
+        </div>
+        <button id="bolt" data-key="KeyU" hidden></button>
+        <button id="invite" hidden></button>
         <div id="sleep" hidden>
           <span data-text="noise">Barulho</span
           ><meter hidden min="0" max="1" low=".48" high=".78" optimum=".2"></meter>
@@ -50,7 +58,23 @@
       </div>
       <canvas id="radar" aria-hidden="true" width="320" height="320"></canvas>
       <div id="marker"><i></i><span></span></div>
+      <div id="watch" hidden></div>
+      <div id="handle" hidden>
+        <span></span>
+        <div><i></i></div>
+      </div>
       <div id="hint"></div>
+      <div id="puzzle" hidden>
+        <h2></h2>
+        <p></p>
+        <div id="pattern"><b></b><b></b><b></b></div>
+        <div id="emblems">
+          <button data-key="Digit1"><span>★</span>1</button
+          ><button data-key="Digit2"><span>♥</span>2</button
+          ><button data-key="Digit3"><span>◆</span>3</button>
+        </div>
+        <button id="cancel-lock" data-key="Escape">Esc</button>
+      </div>
       <div id="toast" role="status"></div>
       <div class="keys" data-text="keys"></div>
       <div id="mobile">
@@ -61,6 +85,22 @@
         <button data-key="ShiftLeft" data-text="run">Correr</button>
       </div>
     </section>
+    <dialog id="party">
+      <h2 id="party-title"></h2>
+      <p id="party-tip"></p>
+      <button id="create" class="primary"></button>
+      <div id="code-line">
+        <input
+          id="code"
+          aria-label="Código da sala"
+          maxlength="8"
+          autocomplete="off"
+          spellcheck="false"
+        /><button id="join"></button>
+      </div>
+      <p id="status" role="status"></p>
+      <button id="party-close"></button>
+    </dialog>
     <dialog id="panel">
       <h2 id="heading"></h2>
       <p id="report"></p>

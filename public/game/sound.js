@@ -1,4 +1,13 @@
 const tones = {
+  unlocked: [587, 784, 988],
+  chime: [988],
+  miss: [247, 196],
+  pop: [196, 262, 392, 659, 1047],
+  stuck: [392, 311, 196],
+  investigate: [295, 330],
+  child: [622, 659],
+  skill: [784, 988, 1319],
+  treeDone: [659, 784],
   pick: [523, 784],
   delivered: [659, 784, 988],
   jump: [294, 440],
