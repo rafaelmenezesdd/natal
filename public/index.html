@@ -2,138 +2,256 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
-    <meta name="theme-color" content="#072431" />
-    <title>Christmas Delivery Chaos</title>
-    <link rel="stylesheet" href="game/game.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#092622" />
+    <title>Christmas Delivery Chaos • A rota de Natal</title>
+    <script>
+      const legacy = new URLSearchParams(location.search);
+      if (legacy.has('mode') || legacy.has('buildings'))
+        location.replace('classico.html' + location.search);
+    </script>
+    <link rel="preload" href="fonts/italianno.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="night/skin.css" />
   </head>
   <body>
     <canvas id="world"></canvas>
-    <div id="loading">Christmas Delivery Chaos</div>
-    <section id="menu" hidden>
-      <div class="menu-inner">
+    <main id="home" class="cover">
+      <div class="welcome">
+        <small class="tinsel">24 de dezembro</small>
         <h1>Christmas<br />Delivery<br /><em>Chaos</em></h1>
-        <p class="tag" data-text="village">Vila do Papai Noel</p>
-        <div class="picker">
-          <button id="left" aria-label="Anterior">&#8249;</button>
-          <span id="name"></span>
-          <button id="right" aria-label="Próximo">&#8250;</button>
+        <div class="buttons">
+          <button id="start" class="red" disabled>Preparando a oficina…</button>
+          <button id="create">Criar sala <span>2 – 4</span></button>
+          <button id="join">Entrar com código</button>
         </div>
-        <p id="role" hidden></p>
-        <button class="primary" id="start" data-text="start">Jogar</button>
-        <button id="coop" hidden></button>
-        <div class="row">
-          <button id="help" data-text="help">Controles</button>
-          <a href="arte.html" id="art" data-text="art">Artes</a>
-          <a href="editor.html" id="map-link" data-text="map">Mapa</a>
+        <div class="links">
+          <button id="preview">Bilhete</button><button id="manual">Controles</button
+          ><a href="arte.html">Artes</a><a href="classico.html">Clássico</a>
         </div>
-        <div class="subrow"><a id="random"></a><a id="change"></a></div>
       </div>
-    </section>
-    <div id="tools" hidden>
-      <button id="sound" data-text="sound">Som</button>
-      <button id="language">EN</button>
-      <button id="atlas-button" hidden>Mapa</button>
-      <button id="pause" hidden aria-label="Pausa">II</button>
+      <span class="caption">A rota de Natal &nbsp; • &nbsp; 1ª pessoa</span>
+    </main>
+    <div id="utility"><button id="sound">Som ligado</button><button id="quality">Gráficos</button></div>
+    <div id="lobby" hidden>
+      <header>
+        <button class="leave">‹ Menu</button><span>Oficina do Noel</span><button id="invite">Solo</button>
+      </header>
+      <div class="lobby-grid">
+        <section class="panel squad">
+          <small id="members"></small>
+          <h2>Seu personagem</h2>
+          <div id="roles" class="buttons"></div>
+          <p id="skill"></p>
+        </section>
+        <section class="panel store">
+          <small>Armazém</small>
+          <h2>Equipamento</h2>
+          <div id="money"></div>
+          <div id="shop"></div>
+          <small>Primeira parada</small>
+          <select id="route" aria-label="Primeira parada">
+            <option>Chalé</option>
+            <option>Sobrado</option>
+            <option>Edifício</option>
+          </select>
+          <div class="row">
+            <button id="length"></button
+            ><button id="shuffle" title="Sortear outra cidade">↻ Cidade</button>
+          </div>
+          <div id="seed"></div>
+          <button id="mail">Ler bilhete da missão</button>
+        </section>
+      </div>
+      <footer><span id="ready"></span><button id="go" class="red"></button></footer>
+    </div>
+    <div id="flight" hidden>
+      <small id="stop"></small>
+      <h2 id="street"></h2>
+      <button id="skip">Pular voo &nbsp; ↵</button>
     </div>
     <section id="hud" hidden>
-      <div class="mission">
-        <div><strong id="counter"></strong> <span id="clock"></span></div>
-        <p id="objective"></p>
-        <p id="here"></p>
-        <button id="entry" hidden></button>
-        <button id="scout" data-key="KeyT" hidden></button>
-        <div id="kit" hidden>
-          <button id="power" data-key="KeyH"></button><button id="tool" data-key="KeyL"></button>
-        </div>
-        <button id="bolt" data-key="KeyU" hidden></button>
-        <button id="invite" hidden></button>
-        <div id="sleep" hidden>
-          <span data-text="noise">Barulho</span
-          ><meter hidden min="0" max="1" low=".48" high=".78" optimum=".2"></meter>
-          <div class="track"><i id="noise-bar"></i></div>
-          <span id="noise-pct"></span>
-        </div>
-        <p id="quiet" hidden></p>
+      <div id="objective" class="tag">
+        <small id="phase"></small><b id="task"></b>
+        <div id="address"></div>
       </div>
-      <canvas id="radar" aria-hidden="true" width="320" height="320"></canvas>
-      <div id="marker"><i></i><span></span></div>
-      <div id="watch" hidden></div>
-      <div id="handle" hidden>
-        <span></span>
-        <div><i></i></div>
+      <div id="detection" class="tag">
+        <small id="watch"></small>
+        <div class="meter"><i id="noise"></i></div>
       </div>
-      <div id="hint"></div>
-      <div id="puzzle" hidden>
-        <h2></h2>
-        <p></p>
-        <div id="pattern"><b></b><b></b><b></b></div>
-        <div id="emblems">
-          <button data-key="Digit1"><span>★</span>1</button
-          ><button data-key="Digit2"><span>♥</span>2</button
-          ><button data-key="Digit3"><span>◆</span>3</button>
+      <div id="soot"></div>
+      <div id="alert"></div>
+      <div class="dot"></div>
+      <div id="action"></div>
+      <div id="direction"></div>
+      <div class="toolbar">
+        <button id="inventory"><kbd>I</kbd> Bilhete</button><button id="map"><kbd>M</kbd> Mapa</button
+        ><button id="pause"><kbd>Esc</kbd> Menu</button>
+      </div>
+      <div id="holding" class="tag"></div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <div id="pad">
+          <button data-hold="KeyC">Agachar</button><button data-hold="KeyH">Poder</button
+          ><button data-hold="KeyB">Bola</button><button data-hold="ShiftLeft">Correr</button
+          ><button data-hold="KeyQ">Soltar</button><button data-hold="KeyE" class="red">Usar</button>
         </div>
-        <button id="cancel-lock" data-key="Escape">Esc</button>
-      </div>
-      <div id="toast" role="status"></div>
-      <div class="keys" data-text="keys"></div>
-      <div id="mobile">
-        <div id="stick"><span></span></div>
-        <button data-key="KeyE">E</button>
-        <button data-key="Space" data-text="jump">Pular</button>
-        <button data-key="KeyC" data-text="tiptoe">Agachar</button>
-        <button data-key="ShiftLeft" data-text="run">Correr</button>
       </div>
     </section>
-    <dialog id="party">
-      <h2 id="party-title"></h2>
-      <p id="party-tip"></p>
-      <button id="create" class="primary"></button>
-      <div id="code-line">
-        <input
-          id="code"
-          aria-label="Código da sala"
-          maxlength="8"
-          autocomplete="off"
-          spellcheck="false"
-        /><button id="join"></button>
+    <section class="overlay" id="bag" aria-label="Bilhete de missão" role="dialog" hidden>
+      <div class="bundle">
+        <article class="scroll">
+          <div class="roll"></div>
+          <div class="paper">
+            <div class="linework">
+              <svg viewBox="0 0 340 54" class="filigree" aria-hidden="true">
+                <g stroke="currentColor" fill="none" stroke-width="1.35">
+                  <g id="swirl">
+                    <path
+                      d="M160 33C111 8 98 56 53 31S37 7 42 11C51 17 8 26 8 13S30 7 23 15M156 35C124 24 115 47 90 44S67 11 83 20C96 28 73 31 78 22M5 33H58M4 39H20"
+                    />
+                    <path
+                      fill="currentColor"
+                      d="M153 26Q132 26 131 13Q144 12 153 26M119 31Q105 27 100 16Q114 15 119 31M152 39Q140 48 123 45Q136 35 152 39"
+                    />
+                  </g>
+                  <use href="#swirl" transform="translate(340 0) scale(-1 1)" />
+                  <path
+                    fill="currentColor"
+                    d="M170 4Q171 24 181 26Q171 28 170 48Q168 28 159 26Q168 24 170 4"
+                  />
+                </g>
+              </svg>
+              <small>Correio do Polo Norte</small>
+              <div class="ink">
+                <h2 id="dear"></h2>
+                <p id="letterText"></p>
+                <strong id="destination"></strong>
+                <div id="tasks"></div>
+                <p class="signature">Com carinho, <span id="signature"></span></p>
+              </div>
+              <div class="seal" aria-hidden="true">
+                <svg viewBox="0 0 70 70">
+                  <g stroke="currentColor" stroke-width="2.1" fill="none">
+                    <path id="flake" d="M35 8V62M27 15L35 22L43 15M27 55L35 48L43 55" />
+                    <use href="#flake" transform="rotate(60 35 35)" />
+                    <use href="#flake" transform="rotate(-60 35 35)" />
+                    <circle cx="35" cy="35" r="30" stroke-width="1" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+          </div>
+          <div class="roll end"></div>
+          <svg viewBox="0 0 120 340" class="feather" aria-hidden="true">
+            <defs>
+              <linearGradient id="ink" x2="1" y2=".2">
+                <stop stop-color="#0e2228" />
+                <stop offset=".42" stop-color="#25565b" />
+                <stop offset=".55" stop-color="#103439" />
+                <stop offset="1" stop-color="#020f1c" />
+              </linearGradient>
+            </defs>
+            <path
+              fill="url(#ink)"
+              d="M25 260Q-8 217 7 170L21 182L8 165Q7 138 18 111L34 128L20 105Q44 38 112 2Q108 22 115 55L96 76L114 62L113 90Q110 127 97 146L66 166L94 155Q83 189 57 206L78 195Q72 221 28 243Z"
+            />
+            <path
+              stroke="#afbdac"
+              stroke-width="1.5"
+              opacity=".5"
+              fill="none"
+              d="M28 233Q6 196 9 186M32 206Q17 171 12 142M39 164L23 120M50 134L35 81M64 104L53 59M75 84L71 39M82 63L107 33M66 100L103 66M47 146L107 93M35 179L88 135M31 209L82 173M25 231L60 216"
+            />
+            <path fill="#e2bd74" d="M7 326Q17 119 108 9Q32 98 13 323L6 338Z" />
+            <path fill="#895326" d="M10 305L20 306L16 321L5 339L7 318Z" />
+            <path stroke="#f3d797" d="M13 309L7 335" />
+          </svg>
+        </article>
+        <aside class="panel">
+          <small id="routeNo"></small>
+          <h2>Inventário</h2>
+          <div id="items"></div>
+          <p id="signed"></p>
+          <button class="red close">Guardar bilhete <kbd>I</kbd></button>
+        </aside>
       </div>
-      <p id="status" role="status"></p>
-      <button id="party-close"></button>
-    </dialog>
-    <dialog id="panel">
-      <h2 id="heading"></h2>
-      <p id="report"></p>
-      <div id="instructions">
-        <p data-text="goal"></p>
-        <div id="bindings"></div>
-        <label
-          ><span data-text="quality"></span>
-          <select id="quality"></select>
-        </label>
-        <label
-          ><span data-text="amount"></span>
-          <select id="amount">
-            <option>1</option>
-            <option selected>3</option>
-          </select>
-        </label>
+    </section>
+    <section class="overlay" id="atlas" hidden>
+      <div class="panel wide">
+        <small id="where"></small>
+        <h2>Mapa de inverno</h2>
+        <canvas id="city" width="750" height="740"></canvas>
+        <div class="row">
+          <button id="guide">Mostrar destino</button><button class="close">Voltar <kbd>M</kbd></button>
+        </div>
       </div>
-      <button id="resume" class="primary"></button>
-      <button id="back" data-text="menu"></button>
-    </dialog>
-    <dialog id="sheet">
-      <h2 id="sheet-title"></h2>
-      <p id="sheet-goal"></p>
-      <button id="sheet-route" hidden></button>
-      <canvas id="atlas" width="1450" height="1450"></canvas>
-      <p id="legend"></p>
-      <div id="floors"></div>
-      <div id="sheet-actions">
-        <button id="guide"></button><button id="return" class="primary"></button>
+    </section>
+    <section class="overlay" id="lock" hidden>
+      <div class="panel center">
+        <small>Fechadura de latão</small>
+        <h2 id="pinLabel"></h2>
+        <div id="machine"></div>
+        <p>Encaixe a ponta da gazua na faixa verde. Um deslize solta as três travas e faz barulho.</p>
+        <button id="tap" class="red"><kbd>E</kbd> Encaixar</button> <button class="dismiss">Sair</button>
       </div>
-    </dialog>
-    <output id="stats" hidden></output>
-    <script type="module" src="game/main.js"></script>
+    </section>
+    <section class="overlay" id="lift" hidden>
+      <div class="panel center">
+        <small>Elevador</small>
+        <h2>Escolha o andar</h2>
+        <div class="buttons" id="floors"></div>
+        <button class="dismiss">Fechar</button>
+      </div>
+    </section>
+    <section class="overlay" id="info" hidden>
+      <div class="panel center">
+        <div id="controls">
+          <small>Guia da equipe</small>
+          <h2>Controles</h2>
+          <div class="guide">
+            <kbd>W A S D</kbd> Caminhar <kbd>Mouse</kbd> Olhar ou arrastar <kbd>C / Shift</kbd> Agachar ou
+            correr <kbd>Espaço</kbd> Pular <kbd>I / M</kbd> Ler bilhete ou mapa <kbd>E</kbd> Interagir e
+            entregar <kbd>Segure E</kbd> Empurrar uma porta <kbd>C + E</kbd> Abrir devagar
+            <kbd>L / U</kbd> Gazua ou destravar por dentro <kbd>H / V</kbd> Habilidade ou aceno
+            <kbd>B / Q</kbd> Jogar bolinha ou soltar pacote <kbd>R</kbd> Recuperar pacote junto ao trenó
+          </div>
+          <p id="tip">
+            Clique na cena para controlar a câmera. As setas também giram a visão. Se alguém acordar, saia
+            de vista e espere.
+          </p>
+        </div>
+        <button class="close red" id="resume">Fechar</button> <button id="abort">Oficina</button>
+        <button class="leave" id="out">Sair</button>
+      </div>
+    </section>
+    <section class="overlay" id="report" hidden>
+      <div class="panel center">
+        <small id="summary"></small>
+        <h2 id="outcome"></h2>
+        <p id="stats"></p>
+        <button id="retry" class="red">Tentar de novo</button> <button id="back">Oficina</button>
+        <button class="leave">Sair</button>
+      </div>
+    </section>
+    <section class="overlay" id="online" hidden>
+      <div class="panel center">
+        <small>Correio do Polo Norte</small>
+        <h2 id="message"></h2>
+        <form id="form">
+          <input
+            type="text"
+            maxlength="8"
+            id="code"
+            placeholder="Código da sala"
+            required
+            autocomplete="off"
+          /><button type="submit" class="red">Entrar</button>
+        </form>
+        <p id="status"></p>
+        <button class="leave">Voltar ao menu</button>
+      </div>
+    </section>
+    <div id="toast" role="status"></div>
+    <script type="module" src="night/client.js"></script>
   </body>
 </html>

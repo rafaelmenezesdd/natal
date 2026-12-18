@@ -1,8 +1,51 @@
 # Christmas Delivery Chaos
 
+[Jogar em primeira pessoa](https://natal-rafael.onrender.com/) · [Abrir um bilhete de exemplo](https://natal-rafael.onrender.com/?bilhete=1&seed=2412) · [Modo clássico](https://natal-rafael.onrender.com/classico.html)
+
+Na noite de Natal, encontre a casa certa, deixe um presente debaixo da árvore e outro aos pés da cama da criança. Volte ao trenó para seguir viagem. Jogue solo ou com até quatro pessoas em computadores diferentes. Para a câmera em primeira pessoa, prefira mouse e teclado e um navegador com WebGL 2.
+
+## A rota de Natal
+
+1. Clique em **Jogar solo** ou **Criar sala**. Se for jogar com amigos, use **Copiar convite**. Todos devem entrar na oficina antes de decolar.
+2. Escolha um personagem disponível e monte seu inventário com 80 moedas. Use **+** para comprar e **−** para devolver. Quem lidera pode mudar a cidade, a primeira parada e a duração da rota. Quem entrou por convite deve marcar **Estou pronto**.
+3. Consulte **Ler bilhete da missão** ou inicie a viagem. A carta aparece no pouso. A equipe leva um pacote com dois presentes por endereço. O líder começa carregando o pacote.
+4. Clique no cenário para olhar com o mouse. Confira o nome da rua, o número e, no prédio, o apartamento. O mapa destaca a rua. A indicação exata é opcional. A cidade tem 154 lotes e onze vias curvas. Só a residência da parada atual tem interior jogável. Adicione `?seed=2412` ao endereço do jogo para repetir uma cidade.
+5. Entre sem acordar os moradores. Agachar reduz o ruído. Se o medidor encher, a família pode levantar, acender as luzes e procurar a equipe. Saia do campo de visão até a família voltar a dormir. Um flagrante encerra a tentativa para todos.
+6. Use **E** na estrela da árvore e depois no quarto da criança. No sobrado, use a escada na cozinha. A carta marca as entregas feitas. Quando terminar, qualquer jogador pode usar **E** ao lado do trenó para avançar.
+
+### Como jogar
+
+| Comando | Ação |
+| --- | --- |
+| WASD e mouse, arrastar ou setas | Andar e olhar |
+| I, M e G | Bilhete com inventário, mapa e orientação opcional |
+| E | Interagir, pegar pacote, entregar, usar janela ou elevador |
+| Segurar E | Empurrar uma porta, com C para abrir devagar ou Shift para forçar |
+| C, Shift e Espaço | Agachar, correr e pular |
+| L e depois E ou Espaço | Usar gazua e encaixar cada uma das três travas na faixa verde |
+| U | Destrancar a porta da frente pelo lado de dentro |
+| H | Habilidade do personagem ou pedido de resgate do Noel |
+| Q, B e V | Soltar pacote, jogar bolinha e acenar |
+| R junto ao trenó | Recuperar um pacote solto ou obter uma gazua de emergência no prédio se a equipe ficar sem acesso |
+| Esc | Sair do desafio ou abrir os controles. Se o navegador liberar o mouse primeiro, aperte novamente |
+
+O Noel consegue abafar os sons dentro de casa. O Duende abre fechaduras. A Rena corre e resgata mais rápido. O Boneco de Neve se camufla parado. O Noel entala nas chaminés estreitas. Um colega pode subir a partir da entrada da casa e segurar **E** para puxar. Jogando sozinho, peça ajuda com **H**.
+
+As casas podem ter janelas com puxador, porta dos fundos com trinco, porão com dois alçapões e cachorro no quintal. No edifício, o elevador fica à direita da entrada. Entre na cabine e aperte **E**. Você pode abrir a porta do apartamento correto ou prender uma corda a um dos dois ganchos nos fundos da cobertura.
+
+No modo solo a consulta à carta ou ao mapa pausa a simulação. Em equipe, o mundo continua enquanto você lê. O serviço gratuito pode precisar de tempo para iniciar. As salas e as compras ficam em memória e duram a sessão.
+
+O código dessa versão está em `public/night/`. O navegador e o servidor usam `plan.js`, `motion.js` e `session.js` para compartilhar a geração da cidade e as regras da partida. A oficina, a carta, o mapa e os controles ficam em `client.js`, `post.js` e `skin.css`. O servidor aceita as duas versões do jogo em salas separadas. As fontes locais incluem suas licenças em `public/fonts/`.
+
+---
+
+# Modo clássico em terceira pessoa
+
+As imagens e instruções desta seção descrevem a versão clássica e o editor anterior.
+
 Jogo 3D de entregas de Natal em terceira pessoa. Jogue sozinho ou em equipe com até quatro pessoas. Cada caixa contém dois presentes. Encontre o endereço, deixe um na árvore e outro aos pés da cama da criança. Fuja do olhar dos moradores.
 
-[Jogar na cidade](https://natal-rafael.onrender.com/) · [Editor da cidade](https://natal-rafael.onrender.com/editor.html) · [Vila original](https://natal-rafael.onrender.com/?mode=village) · [Artes conceituais](https://natal-rafael.onrender.com/arte.html)
+[Jogar na cidade clássica](https://natal-rafael.onrender.com/classico.html) · [Editor da cidade](https://natal-rafael.onrender.com/editor.html) · [Vila original](https://natal-rafael.onrender.com/?mode=village) · [Artes conceituais](https://natal-rafael.onrender.com/arte.html)
 
 ![Tela de abertura renderizada no jogo](docs/screens/capa.jpg)
 

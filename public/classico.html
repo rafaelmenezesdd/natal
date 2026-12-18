@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+    <meta name="theme-color" content="#072431" />
+    <title>Christmas Delivery Chaos</title>
+    <link rel="stylesheet" href="game/game.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="loading">Christmas Delivery Chaos</div>
+    <section id="menu" hidden>
+      <div class="menu-inner">
+        <h1>Christmas<br />Delivery<br /><em>Chaos</em></h1>
+        <p class="tag" data-text="village">Vila do Papai Noel</p>
+        <div class="picker">
+          <button id="left" aria-label="Anterior">&#8249;</button>
+          <span id="name"></span>
+          <button id="right" aria-label="Próximo">&#8250;</button>
+        </div>
+        <p id="role" hidden></p>
+        <button class="primary" id="start" data-text="start">Jogar</button>
+        <button id="coop" hidden></button>
+        <div class="row">
+          <button id="help" data-text="help">Controles</button>
+          <a href="arte.html" id="art" data-text="art">Artes</a>
+          <a href="editor.html" id="map-link" data-text="map">Mapa</a>
+        </div>
+        <div class="subrow"><a id="random"></a><a id="change"></a></div>
+      </div>
+    </section>
+    <div id="tools" hidden>
+      <button id="sound" data-text="sound">Som</button>
+      <button id="language">EN</button>
+      <button id="atlas-button" hidden>Mapa</button>
+      <button id="pause" hidden aria-label="Pausa">II</button>
+    </div>
+    <section id="hud" hidden>
+      <div class="mission">
+        <div><strong id="counter"></strong> <span id="clock"></span></div>
+        <p id="objective"></p>
+        <p id="here"></p>
+        <button id="entry" hidden></button>
+        <button id="scout" data-key="KeyT" hidden></button>
+        <div id="kit" hidden>
+          <button id="power" data-key="KeyH"></button><button id="tool" data-key="KeyL"></button>
+        </div>
+        <button id="bolt" data-key="KeyU" hidden></button>
+        <button id="invite" hidden></button>
+        <div id="sleep" hidden>
+          <span data-text="noise">Barulho</span
+          ><meter hidden min="0" max="1" low=".48" high=".78" optimum=".2"></meter>
+          <div class="track"><i id="noise-bar"></i></div>
+          <span id="noise-pct"></span>
+        </div>
+        <p id="quiet" hidden></p>
+      </div>
+      <canvas id="radar" aria-hidden="true" width="320" height="320"></canvas>
+      <div id="marker"><i></i><span></span></div>
+      <div id="watch" hidden></div>
+      <div id="handle" hidden>
+        <span></span>
+        <div><i></i></div>
+      </div>
+      <div id="hint"></div>
+      <div id="puzzle" hidden>
+        <h2></h2>
+        <p></p>
+        <div id="pattern"><b></b><b></b><b></b></div>
+        <div id="emblems">
+          <button data-key="Digit1"><span>★</span>1</button
+          ><button data-key="Digit2"><span>♥</span>2</button
+          ><button data-key="Digit3"><span>◆</span>3</button>
+        </div>
+        <button id="cancel-lock" data-key="Escape">Esc</button>
+      </div>
+      <div id="toast" role="status"></div>
+      <div class="keys" data-text="keys"></div>
+      <div id="mobile">
+        <div id="stick"><span></span></div>
+        <button data-key="KeyE">E</button>
+        <button data-key="Space" data-text="jump">Pular</button>
+        <button data-key="KeyC" data-text="tiptoe">Agachar</button>
+        <button data-key="ShiftLeft" data-text="run">Correr</button>
+      </div>
+    </section>
+    <dialog id="party">
+      <h2 id="party-title"></h2>
+      <p id="party-tip"></p>
+      <button id="create" class="primary"></button>
+      <div id="code-line">
+        <input
+          id="code"
+          aria-label="Código da sala"
+          maxlength="8"
+          autocomplete="off"
+          spellcheck="false"
+        /><button id="join"></button>
+      </div>
+      <p id="status" role="status"></p>
+      <button id="party-close"></button>
+    </dialog>
+    <dialog id="panel">
+      <h2 id="heading"></h2>
+      <p id="report"></p>
+      <div id="instructions">
+        <p data-text="goal"></p>
+        <div id="bindings"></div>
+        <label
+          ><span data-text="quality"></span>
+          <select id="quality"></select>
+        </label>
+        <label
+          ><span data-text="amount"></span>
+          <select id="amount">
+            <option>1</option>
+            <option selected>3</option>
+          </select>
+        </label>
+      </div>
+      <button id="resume" class="primary"></button>
+      <button id="back" data-text="menu"></button>
+    </dialog>
+    <dialog id="sheet">
+      <h2 id="sheet-title"></h2>
+      <p id="sheet-goal"></p>
+      <button id="sheet-route" hidden></button>
+      <canvas id="atlas" width="1450" height="1450"></canvas>
+      <p id="legend"></p>
+      <div id="floors"></div>
+      <div id="sheet-actions">
+        <button id="guide"></button><button id="return" class="primary"></button>
+      </div>
+    </dialog>
+    <output id="stats" hidden></output>
+    <script type="module" src="game/main.js"></script>
+  </body>
+</html>

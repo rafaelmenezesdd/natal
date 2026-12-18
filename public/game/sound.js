@@ -62,13 +62,7 @@ function play(frequency, delay, length, volume, wave = 'sine') {
 export function effect(event, indoor) {
   if (!enabled || !context) return;
   if (event === 'step' || event === 'land') {
-    play(
-      (indoor ? 147 : 99) + Math.random() * 19,
-      0,
-      0.11,
-      event === 'land' ? 0.114 : 0.047,
-      'triangle',
-    );
+    play((indoor ? 147 : 99) + Math.random() * 19, 0, 0.11, event === 'land' ? 0.114 : 0.047, 'triangle');
   }
   tones[event]?.forEach((freq, i) => play(freq, i * 0.095, 0.426, 0.064));
 }
@@ -85,4 +79,27 @@ export function music() {
   }
   note = (note + 1) % melody.length;
   if (!note) next += 5.2;
+}
+// Short rustle of the two parchment rolls.
+export function paperSound(opening) {
+  if (!enabled || !context) return;
+  const length = opening ? 0.43 : 0.28;
+  const source = context.createBufferSource(),
+    band = context.createBiquadFilter(),
+    volume = context.createGain();
+  const samples = context.createBuffer(1, Math.ceil(context.sampleRate * length), context.sampleRate);
+  const data = samples.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    const t = i / data.length;
+    data[i] = (Math.random() - 0.5) * Math.sin(t * Math.PI) * (0.67 + 0.29 * Math.cos(47 * t * t));
+  }
+  source.buffer = samples;
+  band.type = 'bandpass';
+  band.frequency.setValueAtTime(opening ? 950 : 2480, context.currentTime);
+  band.frequency.exponentialRampToValueAtTime(opening ? 2600 : 750, context.currentTime + length);
+  volume.gain.value = 0.21;
+  source.connect(band);
+  band.connect(volume);
+  volume.connect(context.destination);
+  source.start();
 }
