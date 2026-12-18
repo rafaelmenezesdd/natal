@@ -240,12 +240,24 @@ export function furniture(root, v, style) {
     }
     box(g, cream, 0, 0.853, 0, W, 0.486, D, 0.156);
     oval(g, porcelain, 0, 1.099, -1.021, W * 0.43, 0.181, 0.503);
-    box(g, child ? green : tartan, 0, 1.068, 0.593, W + 0.126, 0.437, 2.13, 0.161);
+    box(
+      g,
+      child ? [green, tartan, paint(0x314583, 'wool')][v.childIndex || 0] : tartan,
+      0,
+      1.068,
+      0.593,
+      W + 0.126,
+      0.437,
+      2.13,
+      0.161,
+    );
     box(g, ivory, 0, 1.261, -0.329, W + 0.116, 0.18, 0.31, 0.058);
     box(g, walnut, 0, 0.722, D / 2, W + 0.126, 1.342, 0.132, 0.042);
     if (child) {
       star(g, brass, 0, 0.925, D / 2 + 0.086, 0.28);
-      teddy(g, 0.692, 1.272, 0.752);
+      const toy = group(g, W * 0.278, 1.283, 0.796);
+      toy.scale.setScalar(0.441);
+      teddy(toy, 0, 0, 0);
     }
   } else if (name === 'nightstand') {
     box(g, walnut, 0, 0.507, 0, W, 0.981, D, 0.034);

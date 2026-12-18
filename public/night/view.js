@@ -32,7 +32,7 @@ import {
   steel,
   brass,
 } from './craft.js';
-import { performer, hands, wagon, person, dogModel } from './people.js';
+import { performer, person, dogModel } from './people.js';
 import { valley, streetWindow } from './valley.js';
 import { residence } from './residence.js';
 import { furniture, pendant, rug } from './furniture.js';
@@ -40,6 +40,11 @@ import { parcel } from '../game/props.js';
 import { inLot, plan, clamp, smooth, dist, H } from './plan.js';
 import { turn } from './motion.js';
 
+import { gloves, giftModel, collection } from './gifts.js';
+import { lodgeView } from './lodge.js';
+import { carriage } from './carriage.js';
+import { streets, tracks } from './street.js';
+import { aboard, held } from './manifest.js';
 function workshop() {
   const scene = new T.Scene();
   scene.background = new T.Color(0x0d1a28);
@@ -88,11 +93,14 @@ export function renderer(canvas) {
     ext = gl.getExtension('WEBGL_debug_renderer_info');
   const soft = ext && /swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
   let quality = soft ? 0 : 1;
+  let resolution = 1,
+    avgFrame = 1 / 60,
+    elapsed = 0;
   const cam = new T.PerspectiveCamera(71, 1, 0.044, 720);
-  const hand = hands(cam);
+  const hand = gloves(cam);
   const team = [0, 1, 2, 3].map(performer);
   const crew = team.map((actor, i) => {
-    const present = parcel(actor.grip, wine);
+    const present = collection(actor.grip);
     const ground = new T.Group(),
       shadow = pool(ground, 0, 0.037, 0, 1.87, 1.45);
     const base = actor.model.scale.x;
@@ -111,7 +119,11 @@ export function renderer(canvas) {
     cam.aspect = innerWidth / innerHeight;
     cam.updateProjectionMatrix();
     r.setPixelRatio(
-      Math.min(quality === 0 ? 0.72 : quality === 1 ? 1.12 : 1.65, devicePixelRatio, 2240 / innerWidth),
+      Math.min(
+        (quality === 0 ? 0.77 : quality === 1 ? 1.12 : 1.65) * resolution,
+        devicePixelRatio,
+        2240 / innerWidth,
+      ),
     );
     r.shadowMap.type = T.PCFSoftShadowMap;
     r.shadowMap.enabled = quality === 2;
@@ -125,7 +137,14 @@ export function renderer(canvas) {
       idle = mode === 'lobby',
       seated = mode === 'fly';
     m.visible = true;
-    present.visible = !idle && !seated && p.id === s.carrier && !p.roof;
+    const kind = idle || seated ? null : held(s, p);
+    const prop = present(kind);
+    if (prop) {
+      prop.scale.setScalar(
+        (kind === 'bike' ? 0.73 : 0.63) * (p.draw ? 0.13 + 0.87 * smooth(1 - p.draw) : 1),
+      );
+      prop.position.set(0, -0.289, 0.08);
+    }
     shadow.visible = !seated && !p.roof && !p.ride;
     const pos = target.set(...xyz);
     if (m.parent !== scene || m.position.distanceTo(pos) > 4) {
@@ -135,19 +154,23 @@ export function renderer(canvas) {
     } else m.position.lerp(pos, 1 - Math.exp(-dt * 18));
     shadow.position.set(m.position.x, m.position.y + 0.04, m.position.z);
     m.rotation.y = turn(m.rotation.y, yaw, 1 - Math.exp(-dt * 15));
-    m.scale.setScalar(base * (seated ? 0.65 : idle ? 1 : 0.86));
+    m.scale.setScalar(base * (seated ? 0.728 : idle ? 1 : 0.86));
     actor.animate(t, dt, {
       velocity: p.speed || 0,
       turn: 0,
       vy: p.vy || 0,
       grounded: !p.jump && !p.ride,
       crouch: p.slow,
-      carrying: present.visible,
+      carrying: !!prop,
       wave: p.wave > 0 || (idle && (t + i) % 9 < 1.16),
       roof: p.roof,
       push: !!p.push || p.pose > 0 || !!p.puzzle,
       idle,
       seated,
+      mount: p.seat > 1,
+      window: p.ride?.type === 'window' ? p.ride.t / p.ride.duration : 0,
+      climb: p.hang || p.ride?.type === 'climb' || p.ride?.type === 'rappel',
+      tool: kind,
       disguise: i === 3 && p.buff > 0,
     });
   }
@@ -174,12 +197,20 @@ export function renderer(canvas) {
     hall.fire.intensity = 24 + 1.6 * Math.sin(t * 8.43) + 1.36 * Math.sin(t * 4.119);
     r.render(hall.scene, cam);
   }
+  let cabin;
   function build(l) {
-    if (world && world.l === l) return;
+    if (!l) {
+      if (!cabin) {
+        const scene = new T.Scene();
+        cabin = { scene, update: lodgeView(scene), coach: carriage(scene), snow: tracks(scene) };
+      }
+      return cabin;
+    }
+    if (world?.l === l) return world;
     if (world) {
-      for (const { actor, shadow } of crew) {
-        actor.model.removeFromParent();
-        shadow.removeFromParent();
+      for (const a of crew) {
+        a.actor.model.removeFromParent();
+        a.shadow.removeFromParent();
       }
       cam.removeFromParent();
       world.scene.traverse((o) => {
@@ -188,17 +219,18 @@ export function renderer(canvas) {
       });
     }
     const scene = new T.Scene();
-    scene.add(cam);
     const sky = valley(scene, l),
       building = residence(scene, l);
-    const npc = [person(scene, false, l.house.paint), person(scene, true, l.house.paint)];
+    const residents = group(scene);
+    const npc = [
+      person(residents, false, l.house.paint),
+      ...l.bunks.map((b, i) => person(residents, true, l.house.paint + i)),
+    ];
     const dog = l.dog ? dogModel(scene) : null;
     const ball = oval(scene, wine, 0, 0, 0, 0.149);
     ring(ball, cream, 0, 0, 0, 0.981, 0.067);
-    const sled = freeze(wagon(scene));
-    const loose = parcel(scene, wine);
     const ropes = sides.map((sign) => {
-      const rope = group(scene, sign * 3.04, 0, -8.5);
+      const rope = group(scene, sign * 3.04, 0, -8.52);
       cylinder(rope, oak, 0, (l.top + l.unit) / 2 + 1.26, 0, 0.046, 0.046, l.top - l.unit + 0.423, 10);
       pipe(
         rope,
@@ -212,161 +244,158 @@ export function renderer(canvas) {
       );
       return rope;
     });
-    const drops = [l.tree, l.bed].map((d) => {
-      const g = group(scene, d.x, d.y + 1.16, d.z + 0.832);
-      star(g, light, 0, 0, 0, 0.157);
-      glow(g, 0, 0, 0, 0.973);
-      return g;
+    const drops = l.targets.map((d, i) => {
+      const g = group(scene, d.x, d.y + 1.15, d.z + (i ? 0.16 : 0.92));
+      star(g, light, 0, 0, 0, 0.151);
+      glow(g, 0, 0, 0, 0.967);
+      const item = giftModel(scene, l.job.list[i]);
+      item.position.set(d.x, d.y + 0.068, d.z + (i ? 0.036 : 1.416));
+      return { g, item };
     });
-    world = { scene, sky, building, npc, dog, ball, sled, loose, ropes, drops, l };
-    previous = false;
-  }
-  function render(s, p, l, yaw, pitch, t, dt) {
-    build(l);
-    const { scene, sky, building, npc, dog, ball, sled, loose, ropes, drops } = world;
-    clearActors();
-    const fly = s.phase === 'fly',
-      a = l.landing;
-    cam.fov = fly ? 53 : p.roof ? 57 : 73;
-    let indoor = false;
-    if (fly) {
-      const u = clamp(s.flight / 8.35),
-        v = smooth(u);
-      const start = a.x < 0 ? -1 : 1;
-      sled.position.set(
-        a.x + (1 - v) * 56 * start,
-        0.044 + (1 - v) * 25.6 + Math.sin(u * pi) * 2.58,
-        a.z + Math.sin(v * pi) * 4.51,
-      );
-      sled.rotation.y = start === 1 ? 0 : pi;
-      sled.rotation.z = 0.14 * Math.sin(u * pi);
-      sled.rotation.x = 0.077 * Math.cos(u * TAU);
-      const order = [0, ...s.players.map((q) => q.role).filter(Boolean)];
-      order.forEach((role, j) =>
-        pose(
-          role,
-          { id: -1 },
-          sled,
-          t,
-          dt,
-          s,
-          [j >= 2 ? 0.146 : -1.141, 0.446, j % 2 ? -0.431 : 0.431],
-          -pi / 2,
-          'fly',
-        ),
-      );
-      const k = smooth((u - 0.32) / 0.52);
-      cam.position.set(
-        sled.position.x + start * (-4.62 + k * 10.2),
-        sled.position.y + 2.69 + k * 3.6,
-        sled.position.z + 5.86 + 3.6 * Math.sin(k * pi),
-      );
-      cam.lookAt(sled.position.x - start * k * 3.24, sled.position.y + 1.19, sled.position.z - 0.74 * k);
-    } else {
-      sled.position.set(a.x, 0.04, a.z);
-      sled.rotation.set(0, 0, 0);
-      if (p.roof) {
-        cam.position.set(l.flue.x + 2.32, l.flue.y + 2.318, l.flue.z + 4.21);
-        cam.lookAt(l.flue.x + 0.33, l.flue.y + 0.59, l.flue.z);
-      } else {
-        bob += dt * p.speed * 2.124;
-        breath = T.MathUtils.damp(breath, Math.min(1, p.speed * 0.257), 9, dt);
-        low = T.MathUtils.damp(low, p.slow ? 0.494 : 0, 12, dt);
-        const f = p.ride;
-        const vault = f && ['window', 'rope'].includes(f.type);
-        let eyeY =
-          p.y +
-          [1.666, 1.403, 1.69, 1.566][p.role] -
-          low +
-          Math.sin(t * 2.448) * 0.008 +
-          Math.sin(bob * 2) * 0.026 * breath;
-        if (vault) {
-          const v = f.t / f.duration;
-          eyeY -=
-            0.502 *
-            Math.sin(
-              pi * smooth((v - (f.type === 'rope' ? 0.49 : 0.12)) / (f.type === 'rope' ? 0.51 : 0.88)),
-            );
-        }
-        cam.position.set(p.x, eyeY, p.z);
-        cam.rotation.order = 'YXZ';
-        cam.rotation.set(
-          f
-            ? f.type === 'chimney'
-              ? -0.38
-              : f.type === 'rope'
-                ? -0.293
-                : f.type === 'hatch'
-                  ? -0.68
-                  : -0.159
-            : pitch,
-          -(f ? p.yaw : yaw),
-          Math.sin(bob) * 0.009 * breath,
-          'YXZ',
+    const city = streets(scene, l);
+    const update = (s, cam, t, dt, inside) => {
+      sky(t, dt, cam, inside, quality);
+      building(s, cam.position, dt);
+      city(s, cam, t, dt);
+      residents.visible = cam.position.y >= 0 && Math.hypot(cam.position.x, cam.position.z) < 32;
+      if (residents.visible) npc.forEach((fn, i) => fn(s.people[i], t, dt));
+      dog?.(s.dog, t, dt);
+      ball.visible = !!s.ball;
+      if (s.ball) {
+        const b = s.ball,
+          u = clamp(b.t / 0.85);
+        ball.position.set(
+          b.fromX + (b.x - b.fromX) * u,
+          b.y +
+            0.181 +
+            1.19 * (1 - u) +
+            1.427 * Math.sin(pi * u) +
+            0.333 * Math.abs(Math.sin(11 * b.t)) * clamp(1 - b.t / 2),
+          b.fromZ + (b.z - b.fromZ) * u,
         );
-        indoor = inLot(p, l) || p.floor < 0;
       }
-      for (const q of s.players)
-        if (q.id !== p.id || q.roof) {
-          pose(
-            q.role,
-            q,
-            scene,
-            t,
-            dt,
-            s,
-            [q.x, q.y + 0.043, q.z],
-            q.roof === 'helper' ? -pi / 2 : q.roof ? 0 : pi - q.yaw,
-            'play',
-          );
+      ropes.forEach(
+        (q, i) =>
+          (q.visible =
+            l.tower &&
+            s.players.some(
+              (a) =>
+                (a.hang || a.ride?.key || '').startsWith(i ? 'right' : 'left') &&
+                (a.hang || a.ride?.type === 'rappel' || a.ride?.type === 'window'),
+            )),
+      );
+      drops.forEach(({ g, item }, i) => {
+        const a = s.gifts[i];
+        g.visible = !a.done;
+        g.rotation.y = t * 1.42;
+        g.position.y = a.point.y + 1.146 + Math.sin(t * 3) * 0.11;
+        item.visible = a.done;
+        if (a.done) {
+          const q = clamp((s.time - a.at) / 0.53);
+          item.scale.setScalar((i ? 0.617 : 0.842) * (smooth(q) + 0.171 * Math.sin(q * pi)));
+          item.position.y = a.point.y + 0.059 + 0.267 * Math.sin(q * pi);
         }
-      if (s.bot && s.stuck !== null && !s.players.some((q) => q.role === 1))
+      });
+    };
+    return (world = { scene, update, coach: carriage(scene), snow: tracks(scene, l), l });
+  }
+  function render(s, p, l, yaw, pitch, t, dt, orbit = 0) {
+    avgFrame += 0.045 * (dt - avgFrame);
+    elapsed += dt;
+    if (elapsed > 3.5) {
+      const before = resolution;
+      if (avgFrame > 0.039 && resolution > 0.71) resolution -= 0.1;
+      if (avgFrame < 0.019 && resolution < 0.96) resolution += 0.1;
+      elapsed = 0;
+      if (resolution !== before) resize();
+    }
+    const home = s.phase === 'lobby',
+      ride = aboard(p);
+    const { scene, coach, update, snow } = build(home ? null : l);
+    if (cam.parent !== scene) scene.add(cam);
+    clearActors();
+    cam.fov = ride ? 61 : p.roof ? 57 : 73;
+    let indoor = false;
+    if (!ride && !home && p.roof) {
+      cam.position.set(l.flue.x + 2.32, l.flue.y + 2.318, l.flue.z + 4.21);
+      cam.lookAt(l.flue.x + 0.33, l.flue.y + 0.59, l.flue.z);
+    } else if (!ride) {
+      bob += dt * p.speed * 2.124;
+      breath = T.MathUtils.damp(breath, Math.min(1, p.speed * 0.257), 9, dt);
+      low = T.MathUtils.damp(low, p.slow ? 0.494 : 0, 12, dt);
+      const f = p.ride,
+        vault = f?.type === 'window',
+        u = f ? f.t / f.duration : 0;
+      let eye =
+        p.y +
+        [1.666, 1.403, 1.69, 1.566][p.role] -
+        low +
+        Math.sin(t * 2.448) * 0.008 +
+        Math.sin(bob * 2) * 0.023 * breath;
+      if (vault) eye -= 0.497 * Math.sin(pi * smooth((u - 0.09) / 0.92));
+      cam.position.set(p.x, eye, p.z);
+      if (vault) {
+        cam.position.x += 0.086 * Math.sin(u * TAU);
+        cam.position.y -= 0.183 * Math.sin(u * pi);
+      }
+      if (p.push && /^salon|^left[0-9]|^right[0-9]/.test(p.push))
+        cam.position.y += 0.047 * Math.sin((s.open[p.push] || 0) * pi);
+      if (p.zip) {
+        const { from, t: elapsed } = p.zip,
+          v = smooth(elapsed / 1.55);
+        cam.position.lerp(new T.Vector3(from.x, from.y + 1.36, from.z), 1 - v);
+        cam.position.y += Math.sin(v * pi) * 2.3;
+      }
+      const tilt = f
+        ? vault
+          ? -0.322 * Math.sin(pi * u)
+          : f.type === 'chimney'
+            ? -0.382
+            : f.type === 'rappel'
+              ? -0.352
+              : f.type === 'hatch'
+                ? -0.665
+                : -0.156
+        : pitch;
+      cam.rotation.set(
+        tilt,
+        -(f ? p.yaw : yaw),
+        Math.sin(bob) * 0.008 * breath + (vault ? Math.sin(TAU * u) * 0.079 : 0),
+        'YXZ',
+      );
+      indoor = !home && (inLot(p, l) || p.floor < 0);
+    }
+    for (const q of s.players)
+      if (!aboard(q) && (q.id !== p.id || q.roof)) {
         pose(
-          1,
-          { id: -1, roof: 'helper' },
+          q.role,
+          q,
           scene,
           t,
           dt,
           s,
-          [l.flue.x + 1.21, l.flue.y - 0.367, l.flue.z],
-          -pi / 2,
+          [q.x, q.y + 0.043, q.z],
+          q.roof === 'helper' ? -pi / 2 : q.roof ? 0 : pi - q.yaw,
           'play',
         );
-    }
-    cam.updateProjectionMatrix();
-    sky(t, dt, cam, indoor);
-    building(s, cam.position, dt);
-    npc.forEach((fn, i) => fn(s.people[i], t, dt));
-    dog?.(s.dog, t, dt);
-    ball.visible = !!s.ball;
-    if (s.ball) {
-      const b = s.ball,
-        u = clamp(b.t / 0.85);
-      ball.position.set(
-        b.fromX + (b.x - b.fromX) * u,
-        b.y +
-          0.181 +
-          1.19 * (1 - u) +
-          1.427 * Math.sin(pi * u) +
-          0.333 * Math.abs(Math.sin(11 * b.t)) * clamp(1 - b.t / 2),
-        b.fromZ + (b.z - b.fromZ) * u,
+      }
+    if (!home && s.bot && s.stuck !== null && !s.players.some((q) => q.role === 1))
+      pose(
+        1,
+        { id: -1, roof: 'helper' },
+        scene,
+        t,
+        dt,
+        s,
+        [l.flue.x + 1.21, l.flue.y - 0.367, l.flue.z],
+        -pi / 2,
+        'play',
       );
-    }
-    loose.visible = !!s.parcel;
-    if (s.parcel) loose.position.set(s.parcel.x, s.parcel.y + 0.411, s.parcel.z);
-    ropes.forEach(
-      (q, i) =>
-        (q.visible =
-          l.tower &&
-          s.players.some((p) => p.ride?.type === 'rope' && p.ride.key.startsWith(i ? 'right' : 'left'))),
-    );
-    drops.forEach((g, i) => {
-      g.visible = i === s.drops && s.carrier === p.id;
-      g.rotation.y = t * 1.53;
-      g.position.y = (i ? l.beds : l.unit) + 1.023 + Math.sin(t * 3) * 0.111;
-    });
-    hand(p, !fly && p.id === s.carrier, t, dt, cam.aspect);
-    cam.children[0].visible = !fly && !p.roof;
+    coach(s, p, pose, cam, t, dt, orbit, pitch);
+    cam.updateProjectionMatrix();
+    update(s, cam, t, dt, indoor);
+    snow(s, cam);
+    hand(p, s, t, dt, cam.aspect);
     r.render(scene, cam);
   }
   return {
@@ -377,6 +406,8 @@ export function renderer(canvas) {
     quality: () => quality,
     settings: (q) => {
       quality = q;
+      resolution = 1;
+      elapsed = 0;
       resize();
     },
   };

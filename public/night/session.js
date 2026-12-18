@@ -24,7 +24,7 @@ const spawn = (id, role) => ({
   y: 0,
   yaw: 0,
 });
-const resetPlayer = (p, l) => {
+export const resetPlayer = (p, l) => {
   const a = l.landing;
   Object.assign(p, {
     x: a.x + (p.id % 2 ? 1 : -1) * 0.82,
@@ -67,7 +67,20 @@ export function initial(seed = 2412) {
     nonce: 0,
   };
 }
-const allowed = ['KeyE', 'KeyQ', 'KeyH', 'KeyU', 'KeyB', 'KeyL', 'KeyR', 'KeyV', 'Space', 'Escape'];
+const allowed = [
+  'KeyE',
+  'KeyQ',
+  'KeyH',
+  'KeyU',
+  'KeyB',
+  'KeyL',
+  'KeyR',
+  'KeyV',
+  'KeyF',
+  'KeyT',
+  'Space',
+  'Escape',
+];
 export class Expedition {
   constructor(query = '') {
     const params = new URLSearchParams(query);
@@ -107,7 +120,7 @@ export class Expedition {
   setup() {
     const s = this.s,
       kind = (s.first + s.round) % 3;
-    const l = (this.l = plan(s.seed, kind));
+    const l = (this.l = this.layout?.(kind) || plan(s.seed, kind));
     Object.assign(s, {
       phase: 'fly',
       kind,
@@ -272,6 +285,7 @@ export class Expedition {
         run: !!m.run,
         push: !!m.push,
         crouch: !!m.crouch,
+        up: !!m.up,
       });
       p.age = 0;
       return;
@@ -452,12 +466,14 @@ export class Expedition {
         s.carrier = p.id;
         this.event('pick');
         break;
+      case 'sash':
       case 'push':
         p.push = a.key;
         break;
       case 'window':
-        begin(p, 'window', a.key, 1.83);
-        this.noise(0.25, p);
+        begin(p, 'window', a.key, s.gifts ? 1.54 : 1.83);
+        p.hang = null;
+        this.noise(s.gifts ? 0.06 : 0.25, p);
         this.event('window');
         break;
       case 'hatch':
@@ -483,7 +499,7 @@ export class Expedition {
         break;
       case 'rope':
         if (p.rope) {
-          begin(p, 'rope', a.key, 4.2);
+          begin(p, s.gifts ? 'rappel' : 'rope', a.key, s.gifts ? 2.92 : 4.2);
           this.event('window');
         } else this.event('locked', 'Você precisa de uma corda.', p.id);
         break;
@@ -546,13 +562,14 @@ export class Expedition {
       p.age += dt;
       const c = p.age > 0.7 ? { ...idle(), yaw: p.yaw } : this.inputs.get(p.id);
       for (const k of ['cd', 'buff', 'wave', 'pose']) p[k] = Math.max(0, p[k] - dt);
+      if (p.seat >= 0 || p.zip) continue;
       if (p.ride) {
         const type = p.ride.type;
         if (animateRide(p, l, s, dt)) {
           if (type === 'chimney' && p.roof) {
             this.event('stuck', 'Ho, ho… socorro!');
             this.noise(0.58);
-          } else if (type !== 'climb') this.noise(0.18, p);
+          } else if (type !== 'climb') this.noise(type === 'window' && s.gifts?.length ? 0.05 : 0.18, p);
           c.yaw = p.yaw;
         }
         continue;
@@ -586,11 +603,12 @@ export class Expedition {
       const air = p.jump;
       if (c.push && !p.push) {
         const a = focus(l, s, p);
-        if (a?.kind === 'push') {
+        if (a?.kind === 'push' || a?.kind === 'sash') {
           p.push = a.key;
           continue;
         }
       }
+      if (p.hang) continue;
       walk(p, c, l, s, dt);
       if (p.role === 3 && p.speed > 0.08) p.buff = 0;
       if (air && !p.jump) {
@@ -605,7 +623,8 @@ export class Expedition {
       }
     }
     const dog = s.dog;
-    if (dog) {
+    if (dog && this.guardDog) this.guardDog(dt);
+    else if (dog) {
       dog.distract = Math.max(0, dog.distract - dt);
       dog.bark = Math.max(0, dog.bark - dt);
       const visitor = s.players.find(

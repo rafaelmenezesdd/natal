@@ -130,14 +130,29 @@ export function sky(scene, rnd) {
   flakes.setAttribute('position', new T.BufferAttribute(f, 3));
   const storm = new T.Points(
     flakes,
-    new T.PointsMaterial({
-      size: 0.046,
+    new T.ShaderMaterial({
       transparent: true,
-      opacity: 0.83,
-      color: 0xb7cfff,
       depthWrite: false,
+      vertexShader: `
+        varying float fade;
+        void main(){
+          vec4 p=modelViewMatrix*vec4(position,1.);
+          float d=max(.05,-p.z);
+          gl_Position=projectionMatrix*p;
+          // A flake crossing the lens fades away rather than filling the screen.
+          gl_PointSize=clamp(22./d,1.5,8.);
+          fade=smoothstep(.65,2.1,d)*(1.-smoothstep(19.,26.,length(position)));
+        }`,
+      fragmentShader: `
+        varying float fade;
+        void main(){
+          float r=length(gl_PointCoord-.5);
+          gl_FragColor=vec4(.79,.88,1.,fade*.89*(1.-smoothstep(.08,.5,r)));
+        }`,
     }),
   );
+  const offset = new T.Vector3();
+  const wrap = (x) => x - 52 * Math.floor((x + 26) / 52);
   scene.add(storm);
   const hemi = put(scene, new T.HemisphereLight(0xb9d5ff, 0x97736a, 1.71));
   const sun = put(scene, new T.DirectionalLight(0xcbe3ff, 1.43), -23, 36, -13);
@@ -151,6 +166,7 @@ export function sky(scene, rnd) {
     const p = camera.position;
     dome.position.copy(p);
     shell.material.uniforms.tm.value = t;
+    offset.subVectors(p, storm.position);
     storm.position.copy(p);
     storm.visible = !inside;
     hemi.intensity = T.MathUtils.damp(hemi.intensity, inside ? 1.17 : 1.73, 6, dt);
@@ -159,9 +175,9 @@ export function sky(scene, rnd) {
     sun.intensity = T.MathUtils.damp(sun.intensity, inside ? 0.17 : 1.62, 7, dt);
     if (!inside) {
       for (let i = 1; i < f.length; i += 3) {
-        f[i] -= dt * (1.15 + (i % 10) * 0.092);
-        if (f[i] < -25) f[i] += 51;
-        f[i - 1] += dt * 0.27 * Math.sin(i + t * 0.5);
+        f[i] = wrap(f[i] - offset.y - dt * (1.15 + (i % 10) * 0.092));
+        f[i - 1] = wrap(f[i - 1] - offset.x + dt * 0.32 * Math.sin(i + t * 0.5));
+        f[i + 1] = wrap(f[i + 1] - offset.z + dt * 0.13);
       }
       flakes.attributes.position.needsUpdate = true;
     }
@@ -332,6 +348,22 @@ function other(p, b, detail, rnd) {
     trimColor = 0xecd7b0;
   box(p, detail ? paint(wall, tower ? 'brick' : 'siding', 3, b.levels) : wall, 0, Ht / 2, 0, w, Ht, z * 2);
   box(p, 0x75645b, 0, 0.32, 0, w + 0.19, 0.64, z * 2 + 0.17);
+  if (detail && !tower) {
+    for (const s of sides) {
+      const x = s * 5.242;
+      box(p, walnut, x, 0.826, z + 0.58, 5.83, 0.468, 0.927);
+      for (let j = -2; j <= 2; j++) {
+        oval(p, j % 2 ? holly : 0x19473c, x + j * 1.077, 0.922, z + 0.688, 0.78, 0.612, 0.631, 8);
+        oval(p, snow, x + j * 1.077, 1.268, z + 0.722, 0.646, 0.331, 0.599, 8);
+      }
+      for (const y of [0.27, 0.82]) box(p, frame, x, y, z + 3.82, 6.273, 0.091, 0.111);
+      for (let j = -7; j <= 7; j++) {
+        box(p, frame, x + j * 0.418, 0.617, z + 3.88, 0.267, 1.213, 0.111);
+        box(p, snow, x + j * 0.418, 1.235, z + 3.88, 0.284, 0.098, 0.155);
+      }
+      box(p, walnut, s * 1.585, 1.487, z + 1.866, 0.253, 2.974, 0.258);
+    }
+  }
   for (let i = 0; i < b.levels; i++) {
     const y = i * H;
     if (i) box(p, trimColor, 0, y, 0, w + 0.178, 0.226, z * 2 + 0.18);
@@ -343,7 +375,7 @@ function other(p, b, detail, rnd) {
         if (detail) streetWindow(p, x, y + 1.82, z, 1.65, 1.92, lit, !tower && k === 1);
         else box(p, lit ? light : 0x263957, x, y + 1.87, z + 0.074, 1.45, 1.92, 0.18);
         box(p, lit ? 0x3c485c : light, x, y + 1.79, -z - 0.046, 1.47, 1.74, 0.16);
-        if (tower && i && k === 2) {
+        if (detail && tower && i && k === 2) {
           box(p, trimColor, x, y + 0.19, z + 0.61, 4.51, 0.249, 1.49);
           box(p, steel, x, y + 1.17, z + 1.3, 4.46, 0.112, 0.108);
           for (let q = -4; q < 5; q++)
@@ -430,18 +462,36 @@ export function valley(scene, l) {
     const detail = Math.hypot(x, z) < 117;
     const area = group(scene, x, 0, z);
     area.rotation.y = lot.s === 1 ? pi : 0;
-    if (lot !== l.house) other(area, lot, detail, rnd);
+    const regular = lot !== l.house && lot.id !== l.depot?.id;
+    if (regular) other(area, lot, detail, randomSource(l.seed + 5783 + lot.id));
+    let far;
+    if (regular && detail) {
+      far = group(scene, x, 0, z);
+      far.rotation.y = area.rotation.y;
+      other(far, lot, false, randomSource(l.seed + 5783 + lot.id));
+    }
     const line = l.city.lanes[lot.line];
     const side = lot.id % 3 ? 1 : -1;
     const lx = x + side * 11.56;
     const lz = road(line, lx + l.house.x) - l.house.z + lot.s * 6.48;
     const lamp = group(area);
     lampPost(lamp, -lot.s * (lx - x), -lot.s * (lz - z), detail);
+    if (far) lampPost(far, -lot.s * (lx - x), -lot.s * (lz - z), false);
     lamps.push({ x: lx, z: lz });
     for (const sign of sides) {
       const sx = sign * 12.43,
         sz = -9 - rnd() * 9,
         h = 5.63 + rnd() * 5.3;
+      if (far)
+        for (let i = 0; i < 2; i++) {
+          const r = h * (0.244 - 0.055 * i);
+          cylinder(far, 0x1a4543, sx, h * (0.34 + 0.336 * i), sz, 0, 1, 1, 7).scale.set(r, h * 0.51, r);
+          cylinder(far, 0xd9eaf8, sx, h * (0.4 + 0.336 * i), sz, 0, 1, 1, 7).scale.set(
+            r * 0.88,
+            h * 0.48,
+            r * 0.88,
+          );
+        }
       if (detail && lot !== l.house && rnd() < 0.58) pineTree(area, sx, sz, h);
       else
         for (let i = 0; i < 3; i++) {
@@ -460,13 +510,20 @@ export function valley(scene, l) {
         }
     }
     freeze(area);
-    tiles.push({ area, x, z });
+    if (far) freeze(far);
+    tiles.push({ area, far, x, z });
   }
   const lighting = Array.from({ length: 3 }, () => put(scene, new T.PointLight(0xffb866, 37, 14, 1.78)));
-  return (t, dt, camera, inside) => {
+  return (t, dt, camera, inside, quality) => {
     skyTick(t, dt, camera, inside);
     const v = camera.position;
-    for (const tile of tiles) tile.area.visible = dist(v, tile) < (inside ? 78 : v.y > 13 ? 209 : 152);
+    const limit = v.y < 0 ? 0 : inside ? 47 : v.y > 13 ? 190 : 133;
+    for (const tile of tiles) {
+      const d = dist(v, tile),
+        near = !tile.far || d < [55, 75, 99][quality];
+      tile.area.visible = d < limit && near;
+      if (tile.far) tile.far.visible = d < limit && !near;
+    }
     lamps.sort((a, b) => dist(v, a) - dist(v, b));
     lighting.forEach((lamp, i) => {
       lamp.position.set(lamps[i].x, 4.98, lamps[i].z);

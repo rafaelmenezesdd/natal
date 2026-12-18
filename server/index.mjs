@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { Expedition } from '../public/night/session.js';
+import { North } from '../public/night/route.js';
 import { Room } from './room.mjs';
 
 const rooms = new Map();
@@ -52,10 +53,18 @@ wss.on('connection', (ws) => {
       do {
         code = randomBytes(4).toString('hex').toUpperCase();
       } while (rooms.has(code));
-      rooms.set(code, m.version === 3 ? new Expedition(m.query) : new Room(m.query));
+      rooms.set(
+        code,
+        m.version === 4
+          ? new North(m.query)
+          : m.version === 3
+            ? new Expedition(m.query)
+            : new Room(m.query),
+      );
     }
     const room = rooms.get(code);
-    if (!room || (room.version === 3) !== (m.version === 3)) return ws.close(4004, 'gone');
+    if (!room || (room.version === 4) !== (m.version === 4) || (room.version === 3) !== (m.version === 3))
+      return ws.close(4004, 'gone');
     const id = room.join(m.actor);
     if (id === null) return ws.close(4001, 'full');
     clearTimeout(timeout);

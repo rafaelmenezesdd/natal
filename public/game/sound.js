@@ -64,6 +64,34 @@ export function effect(event, indoor) {
   if (event === 'step' || event === 'land') {
     play((indoor ? 147 : 99) + Math.random() * 19, 0, 0.11, event === 'land' ? 0.114 : 0.047, 'triangle');
   }
+  if (event === 'bark') {
+    for (const delay of [0, 0.255]) {
+      const voice = context.createOscillator(),
+        band = context.createBiquadFilter(),
+        amp = context.createGain();
+      const at = context.currentTime + delay;
+      voice.type = 'sawtooth';
+      voice.frequency.setValueAtTime(delay ? 152 : 196, at);
+      voice.frequency.exponentialRampToValueAtTime(305, at + 0.033);
+      voice.frequency.exponentialRampToValueAtTime(89, at + 0.174);
+      band.type = 'bandpass';
+      band.frequency.value = 765;
+      band.Q.value = 0.82;
+      amp.gain.setValueAtTime(0.00001, at);
+      amp.gain.exponentialRampToValueAtTime(0.17, at + 0.021);
+      amp.gain.exponentialRampToValueAtTime(0.00001, at + 0.2);
+      voice.connect(band).connect(amp).connect(context.destination);
+      voice.start(at);
+      voice.stop(at + 0.203);
+    }
+  }
+  if (event === 'chimney' || event === 'chime' || event === 'complete') {
+    for (let i = 0; i < 3; i++) {
+      const pitch = [1396.92, 1760, 2093][i];
+      play(pitch, 0.102 * i, 0.6, 0.021);
+      play(pitch * 1.995, 0.102 * i, 0.39, 0.009);
+    }
+  }
   tones[event]?.forEach((freq, i) => play(freq, i * 0.095, 0.426, 0.064));
 }
 

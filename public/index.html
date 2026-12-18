@@ -12,6 +12,7 @@
     </script>
     <link rel="preload" href="fonts/italianno.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="night/skin.css" />
+    <link rel="stylesheet" href="night/pole.css" />
   </head>
   <body>
     <canvas id="world"></canvas>
@@ -32,9 +33,9 @@
       <span class="caption">A rota de Natal &nbsp; • &nbsp; 1ª pessoa</span>
     </main>
     <div id="utility"><button id="sound">Som ligado</button><button id="quality">Gráficos</button></div>
-    <div id="lobby" hidden>
+    <section id="lobby" hidden>
       <header>
-        <button class="leave">‹ Menu</button><span>Oficina do Noel</span><button id="invite">Solo</button>
+        <button class="close">‹ Voltar</button><span>Vestiário</span><button id="invite">Convite</button>
       </header>
       <div class="lobby-grid">
         <section class="panel squad">
@@ -43,32 +44,39 @@
           <div id="roles" class="buttons"></div>
           <p id="skill"></p>
         </section>
-        <section class="panel store">
-          <small>Armazém</small>
-          <h2>Equipamento</h2>
-          <div id="money"></div>
-          <div id="shop"></div>
-          <small>Primeira parada</small>
-          <select id="route" aria-label="Primeira parada">
-            <option>Chalé</option>
-            <option>Sobrado</option>
-            <option>Edifício</option>
-          </select>
-          <div class="row">
-            <button id="length"></button
-            ><button id="shuffle" title="Sortear outra cidade">↻ Cidade</button>
-          </div>
-          <div id="seed"></div>
-          <button id="mail">Ler bilhete da missão</button>
-        </section>
       </div>
-      <footer><span id="ready"></span><button id="go" class="red"></button></footer>
-    </div>
-    <div id="flight" hidden>
-      <small id="stop"></small>
-      <h2 id="street"></h2>
-      <button id="skip">Pular voo &nbsp; ↵</button>
-    </div>
+      <footer><button class="red close">Explorar a casa</button></footer>
+    </section>
+    <section class="overlay" id="jobs" hidden>
+      <div class="panel journal">
+        <small id="edition"></small>
+        <h2>Cartas de Natal</h2>
+        <div id="offers"></div>
+        <p id="brief"></p>
+        <div class="row">
+          <button id="shuffle">Sortear cidade</button><button class="close red">Voltar à casa</button>
+        </div>
+      </div>
+    </section>
+    <section class="overlay" id="counter" hidden>
+      <div class="panel">
+        <small id="money"></small>
+        <h2>Mercado Aurora</h2>
+        <div id="shop"></div>
+        <p id="slots"></p>
+        <button class="close red">Concluir compras</button>
+      </div>
+    </section>
+    <section class="overlay" id="seating" hidden>
+      <div class="panel center">
+        <small>Expresso do Polo Norte</small>
+        <h2>Escolha seu lugar</h2>
+        <div class="buttons" id="seats"></div>
+        <p id="seatInfo"></p>
+        <button class="close">Voltar</button>
+      </div>
+    </section>
+    <div id="curtain"></div>
     <section id="hud" hidden>
       <div id="objective" class="tag">
         <small id="phase"></small><b id="task"></b>
@@ -80,10 +88,17 @@
       </div>
       <div id="soot"></div>
       <div id="alert"></div>
-      <div class="dot"></div>
+      <div class="dot" id="reticle"></div>
+      <div id="timer" class="tag"></div>
+      <div id="dispatch"></div>
+      <div id="places"></div>
+      <div id="quick"></div>
+      <div id="heading"></div>
       <div id="action"></div>
       <div id="direction"></div>
       <div class="toolbar">
+        <button id="choose"><kbd>J</kbd> Missões</button><button id="closet"><kbd>P</kbd> Equipe</button
+        ><button id="switch"><kbd>Y</kbd> Lugares</button>
         <button id="inventory"><kbd>I</kbd> Bilhete</button><button id="map"><kbd>M</kbd> Mapa</button
         ><button id="pause"><kbd>Esc</kbd> Menu</button>
       </div>
@@ -91,9 +106,11 @@
       <div id="touch">
         <div id="stick"><i></i></div>
         <div id="pad">
-          <button data-hold="KeyC">Agachar</button><button data-hold="KeyH">Poder</button
+          <button data-hold="Space">Subir</button><button data-hold="KeyF">Trenó</button
+          ><button data-hold="KeyR">Pegar</button><button data-hold="KeyT">Lona</button
+          ><button data-hold="KeyC">Agachar</button><button data-hold="KeyH">Poder</button
           ><button data-hold="KeyB">Bola</button><button data-hold="ShiftLeft">Correr</button
-          ><button data-hold="KeyQ">Soltar</button><button data-hold="KeyE" class="red">Usar</button>
+          ><button data-hold="KeyQ">Saco</button><button data-hold="KeyE" class="red">Usar</button>
         </div>
       </div>
     </section>
@@ -171,6 +188,7 @@
           <small id="routeNo"></small>
           <h2>Inventário</h2>
           <div id="items"></div>
+          <div id="insideBag"></div>
           <p id="signed"></p>
           <button class="red close">Guardar bilhete <kbd>I</kbd></button>
         </aside>
@@ -209,11 +227,14 @@
           <small>Guia da equipe</small>
           <h2>Controles</h2>
           <div class="guide">
-            <kbd>W A S D</kbd> Caminhar <kbd>Mouse</kbd> Olhar ou arrastar <kbd>C / Shift</kbd> Agachar ou
-            correr <kbd>Espaço</kbd> Pular <kbd>I / M</kbd> Ler bilhete ou mapa <kbd>E</kbd> Interagir e
-            entregar <kbd>Segure E</kbd> Empurrar uma porta <kbd>C + E</kbd> Abrir devagar
-            <kbd>L / U</kbd> Gazua ou destravar por dentro <kbd>H / V</kbd> Habilidade ou aceno
-            <kbd>B / Q</kbd> Jogar bolinha ou soltar pacote <kbd>R</kbd> Recuperar pacote junto ao trenó
+            <kbd>WASD</kbd> Caminhar ou pilotar <kbd>Mouse</kbd> Olhar ou arrastar
+            <kbd>Shift / Ctrl</kbd> Correr ou agachar <kbd>J / P</kbd> Missão ou personagem
+            <kbd>E</kbd> Interagir, comprar e entregar <kbd>F / Y</kbd> Embarcar ou trocar de lugar
+            <kbd>Espaço</kbd> Pular, decolar ou subir <kbd>Ctrl / F</kbd> Descer no ar ou pousar
+            <kbd>I / M / G</kbd> Bilhete, mapa e direção <kbd>Ctrl + E</kbd> Abrir devagar, depois E para
+            entrar <kbd>1 – 5</kbd> Saco, gazua, corda, bola e lona <kbd>Q / R</kbd> Tirar presente ou
+            recarregar no trenó <kbd>B / T</kbd> Jogar a bolinha ou cobrir o trenó <kbd>L / U</kbd> Gazua
+            ou destravar por dentro <kbd>H / V</kbd> Habilidade ou aceno
           </div>
           <p id="tip">
             Clique na cena para controlar a câmera. As setas também giram a visão. Se alguém acordar, saia
@@ -229,7 +250,7 @@
         <small id="summary"></small>
         <h2 id="outcome"></h2>
         <p id="stats"></p>
-        <button id="retry" class="red">Tentar de novo</button> <button id="back">Oficina</button>
+        <button id="retry" class="red">Tentar de novo</button> <button id="back">Voltar à casa</button>
         <button class="leave">Sair</button>
       </div>
     </section>

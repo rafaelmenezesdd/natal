@@ -2,40 +2,60 @@
 
 [Jogar em primeira pessoa](https://natal-rafael.onrender.com/) · [Abrir um bilhete de exemplo](https://natal-rafael.onrender.com/?bilhete=1&seed=2412) · [Modo clássico](https://natal-rafael.onrender.com/classico.html)
 
-Na noite de Natal, encontre a casa certa, deixe um presente debaixo da árvore e outro aos pés da cama da criança. Volte ao trenó para seguir viagem. Jogue solo ou com até quatro pessoas em computadores diferentes. Para a câmera em primeira pessoa, prefira mouse e teclado e um navegador com WebGL 2.
+Na noite de Natal, leve brinquedos às crianças antes do fim do prazo. Jogue sozinho ou em uma equipe de até quatro pessoas. Use um navegador com WebGL 2, teclado e mouse.
 
-## A rota de Natal
+| A casa do Noel | O mercado e as renas |
+| --- | --- |
+| ![Cartas e presentes no Polo Norte](docs/screens/polo-norte.jpg) | ![Faísca e Brisa no pátio](docs/screens/mercado.jpg) |
+| **Voo em equipe** | **Bicicleta embrulhada** |
+| ![O trenó sobre a cidade](docs/screens/voo.jpg) | ![Tirando a bicicleta do saco mágico](docs/screens/bicicleta.jpg) |
 
-1. Clique em **Jogar solo** ou **Criar sala**. Se for jogar com amigos, use **Copiar convite**. Todos devem entrar na oficina antes de decolar.
-2. Escolha um personagem disponível e monte seu inventário com 80 moedas. Use **+** para comprar e **−** para devolver. Quem lidera pode mudar a cidade, a primeira parada e a duração da rota. Quem entrou por convite deve marcar **Estou pronto**.
-3. Consulte **Ler bilhete da missão** ou inicie a viagem. A carta aparece no pouso. A equipe leva um pacote com dois presentes por endereço. O líder começa carregando o pacote.
-4. Clique no cenário para olhar com o mouse. Confira o nome da rua, o número e, no prédio, o apartamento. O mapa destaca a rua. A indicação exata é opcional. A cidade tem 154 lotes e onze vias curvas. Só a residência da parada atual tem interior jogável. Adicione `?seed=2412` ao endereço do jogo para repetir uma cidade.
-5. Entre sem acordar os moradores. Agachar reduz o ruído. Se o medidor encher, a família pode levantar, acender as luzes e procurar a equipe. Saia do campo de visão até a família voltar a dormir. Um flagrante encerra a tentativa para todos.
-6. Use **E** na estrela da árvore e depois no quarto da criança. No sobrado, use a escada na cozinha. A carta marca as entregas feitas. Quando terminar, qualquer jogador pode usar **E** ao lado do trenó para avançar.
+## Da lareira à primeira entrega
 
-### Como jogar
+1. Clique em **Jogar solo** ou **Criar sala**. Quem joga em equipe pode abrir o vestiário com **P** e selecionar **Copiar convite**. Os amigos entram antes da decolagem. Cada um escolhe um dos quatro personagens disponíveis.
+2. Vá ao quadro de cartas à direita da lareira ou aperte **J**. Quem criou a sala escolhe uma das três missões. A carta indica família, crianças, endereço, quantidade de presentes, prazo e recompensa.
+3. A saída fica atrás de você. Vire com o mouse ou recue com **S**. O trenó fica no pátio. Atravesse o pátio até o Mercado Aurora e use **E** dentro da loja para fazer compras. Cada jogador começa com 105 moedas.
+4. Perto do trenó, aperte **F** para embarcar ou **Y** para escolher um lugar. Há dois bancos e duas renas montáveis, Faísca e Brisa. O banco dianteiro é do piloto. Quando todos estiverem a bordo, o piloto aperta **Espaço** para partir.
+5. Depois da decolagem, use **W/S** para acelerar ou recuar, **A/D** para virar, **Espaço** para subir e **Ctrl** para descer. O cronômetro começa na cidade. Escolha uma área de pouso e aperte **F**. Quando o trenó parar, aperte **F** outra vez para desembarcar.
+6. Confira a rua, o número e, no prédio, o apartamento. **I** abre a carta de entregas. **M** mostra o mapa e **G** ativa uma seta até o destino. Há 154 lotes e onze vias curvas. A residência da missão tem interior explorável. Para repetir uma cidade, acrescente `?seed=2412` ao endereço do jogo.
+7. Deixe um brinquedo na árvore e um aos pés da cama de cada criança. **E** junto à estrela tira o presente correto do saco. Quando ele terminar de crescer, aperte **E** para entregar. Volte ao trenó e aperte **E** para concluir a missão. O prêmio fica disponível para as próximas compras ao voltar à casa do Noel.
+
+## Presentes e equipamento
+
+Cada jogador começa com um saco mágico para dois brinquedos. A primeira família tem uma criança e recebe dois presentes. A segunda recebe três e a terceira, quatro. Depois, o tamanho das famílias varia. A carga é distribuída entre os jogadores. Se faltar espaço, os presentes restantes ficam no trenó. Volte e use **R** para reabastecer. O saco maior acrescenta uma vaga, o segundo acrescenta duas. Cada melhoria pode ser comprada uma vez por jogador.
 
 | Comando | Ação |
 | --- | --- |
 | WASD e mouse, arrastar ou setas | Andar e olhar |
-| I, M e G | Bilhete com inventário, mapa e orientação opcional |
-| E | Interagir, pegar pacote, entregar, usar janela ou elevador |
-| Segurar E | Empurrar uma porta, com C para abrir devagar ou Shift para forçar |
-| C, Shift e Espaço | Agachar, correr e pular |
-| L e depois E ou Espaço | Usar gazua e encaixar cada uma das três travas na faixa verde |
-| U | Destrancar a porta da frente pelo lado de dentro |
-| H | Habilidade do personagem ou pedido de resgate do Noel |
-| Q, B e V | Soltar pacote, jogar bolinha e acenar |
-| R junto ao trenó | Recuperar um pacote solto ou obter uma gazua de emergência no prédio se a equipe ficar sem acesso |
-| Esc | Sair do desafio ou abrir os controles. Se o navegador liberar o mouse primeiro, aperte novamente |
+| Shift, Ctrl ou C, Espaço | Correr, agachar ou pular |
+| I, M, G | Bilhete e inventário, mapa, orientação |
+| 1 a 5 | Saco mágico, gazua, corda, bolinha e lona |
+| Q ou I e clique em Tirar | Ver o próximo brinquedo ou escolher um presente |
+| E | Interagir, entregar ou chamar o elevador |
+| Segurar E | Mover uma porta ou janela. Segure Ctrl ou C junto para abrir devagar. Shift faz mais barulho |
+| E após abrir a janela | Passar pelo vão |
+| L e depois E ou Espaço | Usar a gazua e encaixar as três travas na faixa verde |
+| U | Destrancar por dentro para a equipe |
+| B e T | Jogar a bolinha e colocar ou retirar a lona junto ao trenó |
+| R junto ao trenó | Recarregar o saco ou pegar uma gazua reserva se a equipe estiver sem acesso ao prédio |
+| H e V | Usar a habilidade do personagem e acenar |
+| Esc | Fechar o menu ou abrir os controles. Se o navegador liberar o mouse primeiro, aperte novamente |
 
-O Noel consegue abafar os sons dentro de casa. O Duende abre fechaduras. A Rena corre e resgata mais rápido. O Boneco de Neve se camufla parado. O Noel entala nas chaminés estreitas. Um colega pode subir a partir da entrada da casa e segurar **E** para puxar. Jogando sozinho, peça ajuda com **H**.
+## Moradores, cachorro e patrulha
 
-As casas podem ter janelas com puxador, porta dos fundos com trinco, porão com dois alçapões e cachorro no quintal. No edifício, o elevador fica à direita da entrada. Entre na cabine e aperte **E**. Você pode abrir a porta do apartamento correto ou prender uma corda a um dos dois ganchos nos fundos da cobertura.
+Barulho pode acordar os moradores. Eles saem das camas, acendem as luzes e investigam. Se alguém vir a equipe por tempo suficiente, a missão acaba. O cachorro do quintal pode enxergar, ouvir e latir. Uma bolinha pode distraí-lo.
 
-No modo solo a consulta à carta ou ao mapa pausa a simulação. Em equipe, o mundo continua enquanto você lê. O serviço gratuito pode precisar de tempo para iniciar. As salas e as compras ficam em memória e duram a sessão.
+O Noel canta para abafar os sons dentro de casa. O Duende abre fechaduras. A Rena corre e resgata mais rápido. O Boneco de Neve se camufla parado. Se o Noel entalar em uma chaminé estreita, um colega pode subir a partir da entrada da casa e segurar **E** para puxá-lo. Jogando sozinho, peça ajuda com **H**.
 
-O código dessa versão está em `public/night/`. O navegador e o servidor usam `plan.js`, `motion.js` e `session.js` para compartilhar a geração da cidade e as regras da partida. A oficina, a carta, o mapa e os controles ficam em `client.js`, `post.js` e `skin.css`. O servidor aceita as duas versões do jogo em salas separadas. As fontes locais incluem suas licenças em `public/fonts/`.
+Procure janelas, porta dos fundos ou alçapões no quintal. No sobrado, a escada fica na cozinha. No edifício, use o elevador à direita da entrada ou pouse na cobertura e prenda a corda a um dos ganchos nos fundos. Abra a janela suspenso e use **E** para entrar ou **F** para subir.
+
+Se um pedestre denunciar o trenó, um aviso de rádio mostra o tempo para removê-lo. A lona protege contra denúncias de pedestres. Uma viatura próxima ainda pode investigar. Prefira o quintal ou uma cobertura. Em caso de apreensão, procure **D** no mapa, evite a visão do guarda e use **F** no pátio da delegacia para recuperar o trenó. O relógio continua correndo.
+
+O mapa e o bilhete mantêm o tempo da missão em andamento. Em modo solo, o menu de controles pausa a simulação. Em equipe, o jogo continua para todos. As salas, moedas e compras ficam em memória durante a sessão. O serviço gratuito de salas pode demorar para iniciar.
+
+## Código do modo em primeira pessoa
+
+A simulação compartilhada pelo navegador e pelo servidor fica em `public/night/`. Os módulos `manifest.js`, `route.js` e `traffic.js` coordenam famílias, inventário, viagens e patrulhas. A cidade e os interiores usam `plan.js`, `motion.js` e `session.js`. O servidor mantém as versões do jogo em salas separadas. As fontes locais incluem suas licenças em `public/fonts/`. Rode `node --test tests/*.mjs` na raiz para verificar as regras.
 
 ---
 

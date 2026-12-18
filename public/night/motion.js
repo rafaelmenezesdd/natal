@@ -22,7 +22,14 @@ export function solid(plan, state, p) {
       collision(p, d.x, d.z, d.side ? 0.08 : d.width / 2, d.side ? d.width / 2 : 0.08);
     else if (!d.key.startsWith('lift')) {
       // Once open the door occupies the hinge side, leaving a real gap.
-      if (!d.side) collision(p, d.x - d.width * 0.5, d.z - d.width * 0.47, 0.052, d.width * 0.47);
+      if (!d.side)
+        collision(
+          p,
+          d.x - (d.reversed ? -1 : 1) * d.width * 0.5,
+          d.z - d.width * 0.47,
+          0.052,
+          d.width * 0.47,
+        );
     }
   }
   const { house } = plan;
@@ -75,10 +82,23 @@ export function focus(l, s, p) {
     const alignment =
       ((point.x - p.x) * Math.sin(p.yaw) - (point.z - p.z) * Math.cos(p.yaw)) / Math.max(0.01, d);
     if (alignment < -0.27 && d > 0.95 && !['lift', 'return', 'gift', 'pull'].includes(kind)) return;
-    actions.push({ kind, d: d - 0.63 * alignment, point, ...info });
+    actions.push({
+      kind,
+      d:
+        d -
+        0.63 * alignment -
+        (kind === 'deliver' ? (p.hold === 'toy' && info.index === p.toy ? 1.68 : 0.749) : 0),
+      point,
+      ...info,
+    });
   }
   if (s.parcel) near(s.parcel, 'gift', 1.93);
-  if (s.drops === 2) near(l.landing, 'return', 4.63);
+  if (s.gifts) {
+    for (const box of s.gifts) {
+      if (!box.done && box.owner === p.id && (!box.i || (p.z < -2.34 && p.x * l.child > 1.5)))
+        near(box.point, 'deliver', box.i ? 1.89 : 2.46, { index: box.i });
+    }
+  } else if (s.drops === 2) near(l.landing, 'return', 4.63);
   if (own && s.drops < 2 && (!s.drops || p.z < -2.25)) near(s.drops ? l.bed : l.tree, 'deliver', 2.41);
   if (s.stuck !== null && p.id !== s.stuck && s.helper === null && !s.bot)
     near({ x: 0, z: 8 }, 'pull', 3.71);
@@ -108,7 +128,9 @@ export function focus(l, s, p) {
     else if ((s.open[key] || 0) < 0.995) near(d, 'push', 2.03, { key });
     else if (d.seal && !s.unlocked && p.z < d.z) near(d, 'unbolt', 2.17, { key });
   }
-  for (const w of l.windows) if (w.usable && !l.tower) near(w, 'window', 2.12, { key: w.key });
+  for (const w of l.windows)
+    if (w.usable && (!l.tower || p.hang === w.key))
+      near(w, s.gifts && !(s.open[w.key] > 0.985) ? 'sash' : 'window', 2.12, { key: w.key });
   return actions.sort((a, b) => a.d - b.d)[0] || null;
 }
 export function animateRide(p, l, s, dt) {
@@ -117,12 +139,24 @@ export function animateRide(p, l, s, dt) {
   const t = clamp(f.t / f.duration),
     ease = (from, to) => smooth((t - from) / (to - from));
   const lerp = (a, b, x) => a + (b - a) * x;
-  if (f.type === 'window' || f.type === 'rope') {
+  if (f.type === 'rappel') {
+    const w = l.windows.find((w) => w.key === f.key);
+    p.x = lerp(f.start.x, w.x, ease(0, 0.29));
+    p.z = lerp(f.start.z, -8.67, ease(0, 0.3));
+    p.y = lerp(l.top, w.y, ease(0.25, 1)) + 0.86 * Math.sin(PI * clamp(t / 0.36));
+    p.yaw = turn(f.start.yaw, PI, ease(0, 0.45));
+    if (t === 1) {
+      p.floor = w.y;
+      p.hang = f.key;
+      p.ride = null;
+      return true;
+    }
+  } else if (f.type === 'window' || f.type === 'rope') {
     const w = l.windows.find((w) => w.key === f.key),
       roping = f.type === 'rope';
     const side = f.start.z > w.z ? 1 : -1;
     const sign = roping ? -1 : side;
-    const rise = roping ? 0.58 : 0.32;
+    const rise = roping ? 0.58 : s.gifts ? 0.18 : 0.32;
     const open = ease(roping ? 0.45 : 0, rise);
     s.open[w.key] = Math.max(s.open[w.key] || 0, open);
     const over = ease(rise, 1);
@@ -251,6 +285,11 @@ export function sleeper(l, kid) {
 }
 export function investigate(l, s, dt) {
   for (const n of s.people) {
+    if (n.clock < 0) {
+      n.clock = Math.min(-0.001, n.clock + dt);
+      if (n.clock >= -0.001) n.clock = 0.001;
+      continue;
+    }
     if (!n.clock) continue;
     n.clock += dt;
     const d = n.side,
@@ -274,10 +313,17 @@ export function investigate(l, s, dt) {
       [25.9, 5.62, -5.47, 1, 0],
       [27.5, 5.62, -5.74, 0, 0],
     ];
+    if (n.bunk) {
+      path[0][1] = path[1][1] = path[2][1] = path[15][1] = path[16][1] = Math.abs(n.bunk.x);
+      path[3][1] = path[14][1] = Math.abs(n.bunk.x);
+      path[3][2] = path[14][2] = -3.6;
+      for (let k = 9; k <= 12; k++) path[k][1] += (n.bunk.index || 0) * 0.32;
+    }
     const t = n.clock;
     if (t >= 27.5) {
       Object.assign(n, sleeper(l, n.kid));
-      s.open[door] = 0;
+      if (n.bunk) n.x = n.bunk.x;
+      if (!s.people.some((a) => a !== n && a.side === n.side && a.clock > 0)) s.open[door] = 0;
       continue;
     }
     let j = 1;

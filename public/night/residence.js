@@ -40,6 +40,7 @@ import { furniture, pendant, rug } from './furniture.js';
 import { gable, roof, streetWindow } from './valley.js';
 import { H, dist, clamp, inLot } from './plan.js';
 import { parcel } from '../game/props.js';
+import { garden, cellar, nursery } from './details.js';
 const jamb = 0x73412a;
 function entrance(root, d, l) {
   const { key, x, y, z, width: w, side } = d;
@@ -69,8 +70,9 @@ function entrance(root, d, l) {
     textPlate(g, 'ELEVADOR', 0, 3.13, -0.155, 2.01, 0.433, '#eec477', '#222234', pi);
     return (v) => wing.forEach((p, i) => (p.position.x = sides[i] * w * (0.25 + 0.515 * v)));
   }
-  const a = group(g, -w * 0.5, 0, 0),
-    b = group(a, w / 2, 0, 0);
+  const hinge = d.reversed ? -1 : 1;
+  const a = group(g, -hinge * w * 0.5, 0, 0),
+    b = group(a, (hinge * w) / 2, 0, 0);
   const front = key === 'front' || key === 'lobby',
     kid = key === (l.child < 0 ? 'leftRoom' : 'rightRoom') + Math.round(l.beds / H);
   const m = front ? paint(0xa42b22, 'timber', 1, 2) : kid ? paint(0x346275) : paint(0x945837);
@@ -84,11 +86,12 @@ function entrance(root, d, l) {
         box(b, 0x542d21, w * 0.219 * t, py, s * 0.07, w * 0.381, ph, 0.053, 0.022);
         box(b, m, w * 0.219 * t, py, s * 0.091, w * 0.341, ph - 0.077, 0.078, 0.022);
       }
-    box(b, brass, w * 0.343, 1.31, s * 0.145, 0.148, 0.444, 0.064, 0.025);
-    cylinder(b, brass, w * 0.343, 1.372, s * 0.226, 0.069, 0.069, 0.118).rotation.x = pi / 2;
-    oval(b, brass, w * 0.343, 1.371, s * 0.282, 0.106, 0.109, 0.097);
-    oval(b, night, w * 0.343, 1.196, s * 0.186, 0.035, 0.059, 0.012);
-    for (const j of [0.47, 2.314]) cylinder(b, brass, -w * 0.5, j, s * 0.084, 0.041, 0.041, 0.211, 9);
+    box(b, brass, hinge * w * 0.343, 1.31, s * 0.145, 0.148, 0.444, 0.064, 0.025);
+    cylinder(b, brass, hinge * w * 0.343, 1.372, s * 0.226, 0.069, 0.069, 0.118).rotation.x = pi / 2;
+    oval(b, brass, hinge * w * 0.343, 1.371, s * 0.282, 0.106, 0.109, 0.097);
+    oval(b, night, hinge * w * 0.343, 1.196, s * 0.186, 0.035, 0.059, 0.012);
+    for (const j of [0.47, 2.314])
+      cylinder(b, brass, -hinge * w * 0.5, j, s * 0.084, 0.041, 0.041, 0.211, 9);
   }
   if (front || key === 'back') wreath(b, 0, 2.011, 0.163, 0.417);
   if (key === 'back' && l.bolted) box(b, brass, w * 0.355, 1.63, 0.16, 0.451, 0.092, 0.073);
@@ -112,7 +115,7 @@ function entrance(root, d, l) {
     sconce(g, -w * 0.693, 2.341, 0.106);
   }
   freeze(b);
-  return (v) => (a.rotation.y = v * 1.49);
+  return (v) => (a.rotation.y = hinge * v * 1.49);
 }
 function windowFrame(p, d, l, mobile) {
   const g = group(p, d.x, d.y, d.z);
@@ -218,7 +221,11 @@ function yard(p, l) {
     for (let i = 0; i <= Math.floor(len / 0.34); i++) {
       const u = i * 0.34 - len / 2;
       box(fence, z === 10.4 ? frame : walnut, u, h / 2, 0, 0.293, h, 0.097);
-      box(fence, 0xeaf4ff, u, h + 0.034, 0, 0.305, 0.081, 0.133, 0.026);
+      if (z === 10.4) {
+        const fin = cylinder(fence, snow, u, h + 0.099, 0, 0.012, 0.203, 0.212, 4);
+        fin.rotation.y = pi / 4;
+        fin.scale.z = 0.65;
+      } else box(fence, 0xeaf4ff, u, h + 0.034, 0, 0.305, 0.081, 0.133);
       if (i % 9 === 0) {
         box(fence, oak, u, h * 0.54, 0, 0.203, h * 1.124, 0.21);
         box(fence, snow, u, h * 1.114, 0, 0.292, 0.151, 0.281, 0.041);
@@ -422,6 +429,8 @@ export function residence(scene, l) {
     }
     sconce(outer, -6.046, -1.16, -1.27);
     yard(outer, l);
+    garden(outer);
+    cellar(interior);
   }
   face(outer, l);
   if (l.duplex) {
@@ -439,6 +448,7 @@ export function residence(scene, l) {
     box(outer, walnut, 6.38, H + 1.16, 2.913, 0.172, 0.154, 6.11);
     box(outer, walnut, 7.589, H + 0.51, 5.99, 2.744, 1.01, 0.161);
   }
+  if (l.bunks) nursery(interior, l);
   for (const item of l.props) furniture(interior, item, house.paint);
   const updates = [];
   for (const d of l.doors) updates.push([d, entrance(root, d, l)]);
@@ -485,7 +495,7 @@ export function residence(scene, l) {
     if (close) {
       for (const [d, update] of updates) update(s.open[d.key] || 0);
       car.position.y = s.liftY;
-      left.forEach((pack, i) => (pack.visible = s.drops > i));
+      left.forEach((pack, i) => (pack.visible = !s.gifts && s.drops > i));
     }
     const alarm = s.people.some((n) => n.clock > 1.34 && n.clock < 26.5);
     for (let i = 0; i < lights.length; i++) {

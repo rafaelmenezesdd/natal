@@ -1,0 +1,446 @@
+#curtain {
+  background: radial-gradient(ellipse, #ffe4bc, #20304d 64%, #080f21);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 10;
+}
+#lobby {
+  z-index: 5;
+}
+#counter {
+  justify-content: flex-end;
+  background: linear-gradient(90deg, #0002, #080f19a6);
+  backdrop-filter: none;
+}
+#counter .panel {
+  margin: auto 2.6vw auto auto;
+  width: min(390px, 98%);
+  padding: 1.8em;
+}
+#shop > div {
+  padding: 0.62em 0;
+  font-size: 1.045em;
+}
+#shop small {
+  display: block;
+  text-transform: none;
+  margin-top: 0.26em;
+  color: #f5e1bfba;
+  font-size: 0.79em;
+  letter-spacing: 0.02em;
+}
+#shop em {
+  font-style: normal;
+  font-size: 0.86em;
+  color: #ffcf77;
+  white-space: nowrap;
+  margin-left: 0.3em;
+}
+#shop em:before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 0.72em;
+  height: 0.72em;
+  border: 2px solid #986028;
+  background: #f1ad44;
+  box-shadow: inset 0 0 0 1px #fadd92;
+  border-radius: 50%;
+  margin-right: 0.22em;
+}
+#counter button.close {
+  width: 100%;
+}
+#jobs {
+  background: radial-gradient(ellipse, #0f252536, #030a10d9);
+  backdrop-filter: blur(6px);
+}
+.journal {
+  max-width: 1010px;
+  width: 96%;
+  text-align: center;
+  padding: 2em;
+}
+.journal > h2 {
+  font-size: 3.6em;
+  line-height: 1.2;
+  margin-bottom: 0.32em;
+}
+#offers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25em;
+}
+#offers button {
+  padding: 0;
+  overflow: hidden;
+  align-self: stretch;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  background: #092422;
+  border: 1px solid #c8b47566;
+  box-shadow: 0 6px 14px #0002;
+  transition:
+    transform 0.18s ease,
+    border 0.16s;
+}
+#offers button:enabled:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold);
+}
+#offers button.active {
+  background: linear-gradient(137deg, #2a5642, #124038);
+  border-color: #fbb967;
+  box-shadow: 0 0 0 2px #835b2a;
+}
+#offers .sceneCard {
+  width: 100%;
+  height: min(21vh, 174px);
+  padding: 1em;
+  background:
+    linear-gradient(#020b1799, transparent 43%),
+    url(../art/casa-12.webp) center/cover;
+}
+#offers button:nth-child(2) .sceneCard {
+  background-image: linear-gradient(#020b1799, transparent 43%), url(../art/vila.webp);
+}
+#offers button:nth-child(3) .sceneCard {
+  background-image: linear-gradient(#020b1799, transparent 43%), url(../art/nova-york.webp);
+}
+#offers .sceneCard small {
+  display: inline-block;
+  color: #fff1cd;
+  letter-spacing: 0.1em;
+  background: #091925d9;
+  padding: 0.55em 0.92em;
+  border-radius: 15px;
+}
+#offers .active .sceneCard small {
+  color: #352116;
+  background: #ffce85;
+}
+.record {
+  padding: 1.2em;
+  width: 100%;
+}
+.record h2 {
+  font-size: clamp(22px, 2vw, 34px);
+  margin: 0.22em 0 0.34em;
+}
+.record p {
+  margin: 0.33em 0 0.9em;
+  min-height: 3em;
+  color: #e0d6b9;
+}
+.record span {
+  display: block;
+  font-size: 0.9em;
+  border-top: 1px solid #e8cc8647;
+  color: var(--gold);
+  padding-top: 0.9em;
+}
+#seating button {
+  min-width: 16em;
+}
+#timer {
+  right: 1.65vw;
+  top: calc(3vh + 4.4em);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.093em;
+  color: #ffdc99;
+}
+.driving #timer {
+  top: 3vh;
+}
+#timer.urgent {
+  background: #9a2e20;
+  color: white;
+}
+#heading,
+#dispatch,
+#places,
+#quick {
+  position: absolute;
+}
+#heading {
+  bottom: 12.9%;
+  color: #fff1c8;
+  font-size: 0.92em;
+  text-align: center;
+  white-space: pre-wrap;
+  text-shadow:
+    0 2px 2px #000,
+    0 0 5px #000,
+    0 0 12px black;
+}
+#places {
+  right: 1.65vw;
+  top: 3vh;
+  background: #091f20da;
+  border: 1px solid #dbb77e5a;
+  padding: 0.89em 1em;
+  border-radius: 11px;
+  color: #ffe8ba;
+  font-size: 0.83em;
+}
+.driving #places {
+  top: calc(3vh + 4.87em);
+}
+#dispatch {
+  right: 1.65vw;
+  top: calc(3vh + 8.9em);
+  text-align: right;
+  border-right: 3px solid #ffb777;
+  background: linear-gradient(90deg, transparent, #311a1dfa 32%);
+  padding: 0.9em 1.2em 0.9em 5.4em;
+  color: #ffe7bb;
+}
+#dispatch b {
+  display: block;
+  margin: 0.4em 0;
+  font-size: 1.12em;
+  color: #fff1cf;
+}
+#dispatch:empty,
+#places:empty,
+#heading:empty {
+  display: none;
+}
+#quick,
+#heading {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#quick {
+  display: flex;
+  gap: 0.35em;
+  pointer-events: auto;
+  bottom: 3vh;
+}
+#quick button {
+  font-size: 0.83em;
+  background: #09191ee0;
+  padding: 0.72em 0.66em;
+  white-space: nowrap;
+  border-radius: 7px;
+}
+#quick button:disabled {
+  opacity: 0.74;
+  color: #91a09f;
+}
+#quick .active {
+  color: #ffda96;
+  border-color: #f6c574;
+  background: #2e4435;
+}
+#direction i {
+  transform-origin: 50% 55%;
+}
+#alert {
+  top: 12vh;
+}
+#insideBag small {
+  letter-spacing: 0.11em;
+  margin: 0.87em 0 0.36em;
+}
+#insideBag button {
+  font-size: 0.95em;
+  text-align: left;
+  margin: 0.12em 0;
+  padding: 0.37em 0.75em;
+}
+#bag.many .bundle {
+  font-size: min(1.76vh, 1.49vw, 18px);
+}
+#bag.many .signature {
+  font-size: 0.8em;
+}
+#bag.many #signature {
+  margin-left: 0.2em;
+}
+@media (max-width: 1160px) {
+  #hud {
+    font-size: 13px;
+  }
+  #quick {
+    bottom: 8.8vh;
+  }
+  #heading {
+    bottom: 16.6%;
+  }
+  #action {
+    bottom: 21.8%;
+  }
+}
+@media (max-width: 900px), (max-height: 570px) {
+  .journal {
+    font-size: 0.88em;
+    padding: 1.4em;
+  }
+  .journal > h2 {
+    font-size: 2.5em;
+  }
+  #hud {
+    font-size: 11px;
+  }
+  #quick {
+    bottom: 11.6%;
+  }
+  #heading {
+    bottom: 22%;
+  }
+  #action {
+    bottom: 29%;
+  }
+  .record {
+    padding: 0.9em;
+  }
+  #offers {
+    gap: 0.69em;
+  }
+  #offers .sceneCard {
+    height: 16vh;
+  }
+  .record p {
+    min-height: 1.6em;
+  }
+  #dispatch {
+    font-size: 10px;
+    max-width: 200px;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  #offers {
+    grid-template-columns: 1fr;
+  }
+  #offers button {
+    flex-direction: row;
+  }
+  #offers .sceneCard {
+    height: auto;
+    width: 34%;
+    padding: 0.44em;
+  }
+  #offers small {
+    letter-spacing: 0.03em;
+  }
+  .journal .record {
+    width: 66%;
+  }
+  .record p {
+    margin: 0.24em 0;
+    min-height: 0;
+  }
+  .record h2 {
+    margin: 0.14em 0;
+  }
+  #counter .panel {
+    margin: auto;
+  }
+  #action {
+    bottom: 35%;
+    width: 82%;
+  }
+  #quick {
+    gap: 0.22em;
+    bottom: 9%;
+  }
+  #quick button {
+    font-size: 10px;
+    padding: 0.52em 0.31em;
+  }
+  #quick kbd,
+  .toolbar kbd {
+    display: none;
+  }
+  #heading {
+    width: 72%;
+    bottom: 30%;
+  }
+  #holding {
+    bottom: 2.9%;
+    max-width: 42%;
+    font-size: 0.82em;
+  }
+  #objective {
+    max-width: 60%;
+  }
+  #places {
+    max-width: 34%;
+    top: 3%;
+  }
+  #direction {
+    top: 14%;
+  }
+  #dispatch {
+    top: 23%;
+    max-width: 90%;
+    font-size: 10px;
+  }
+  #detection {
+    top: 3%;
+    max-width: 34%;
+  }
+  #alert {
+    top: 20%;
+  }
+  .toolbar {
+    max-width: 64vw;
+    gap: 0.1em;
+  }
+  #insideBag {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.3em;
+  }
+  #insideBag small {
+    display: none;
+  }
+  #insideBag button {
+    margin: 0 0 0.26em;
+  }
+  #bag.many .bundle {
+    font-size: min(2.25vw, 1.36vh);
+  }
+}
+@media (pointer: coarse) {
+  #pad {
+    grid-template-columns: repeat(3, 1fr);
+    bottom: 14%;
+    font-size: 11px;
+  }
+  #pad button {
+    padding: 0.63em 0.22em;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #hud {
+    font-size: 10px;
+  }
+  #quick {
+    bottom: 3%;
+    font-size: 0.8em;
+  }
+  .toolbar {
+    bottom: 2%;
+  }
+  #holding {
+    display: none;
+  }
+  #stick {
+    transform: scale(0.8);
+  }
+  #action {
+    bottom: 25%;
+  }
+  #heading {
+    bottom: 16%;
+  }
+  #pad {
+    grid-template-columns: repeat(3, 1fr);
+    font-size: 9px;
+  }
+}
